@@ -1672,16 +1672,19 @@ export const useEditorStore = defineStore('editor', () => {
   }
 
   /**
-   * Renders one page of the active document at `scale` and returns an
-   * object URL for it. The model caches renders by (page, scale), so going
-   * back to a page already seen in the viewer is instant.
+   * Renders one page of the active document at `scale`, as a bitmap ready
+   * to draw: raw pixels, without a PNG to encode and decode, which for a
+   * page shown big costs about as much as drawing it. The model keeps the
+   * last few (page, scale) drawn, so going back to a page already seen in
+   * the viewer is instant. The bitmap belongs to the model: draw it at once,
+   * don't close it.
    */
-  async function renderPage(page: PageId, scale: number): Promise<string> {
+  async function renderPageImage(page: PageId, scale: number): Promise<{ bitmap: ImageBitmap; width: number; height: number }> {
     const state = active.value
     const inner = state ? internals.get(state.id) : undefined
     if (!inner) throw new Error(t('store.errors.noActiveDocument'))
-    const preview = await inner.doc.getPreview(page, scale)
-    return urlFor(inner, preview.png)
+    const { bitmap, width, height } = await inner.doc.getPageImage(page, scale)
+    return { bitmap, width, height }
   }
 
   function dismissError() {
@@ -1784,7 +1787,7 @@ export const useEditorStore = defineStore('editor', () => {
     openViewer,
     closeViewer,
     stepViewer,
-    renderPage,
+    renderPageImage,
     dismissError,
   }
 })
