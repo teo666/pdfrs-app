@@ -630,15 +630,6 @@ function lockedPdfFile(name: string, pages: number) {
 }
 
 let urlCount = 0
-const idleCallbacks: (() => void)[] = []
-
-/** Gives the background renderer `times` idle moments, letting each chunk finish. */
-async function runIdle(times = 1) {
-  for (let i = 0; i < times && idleCallbacks.length; i++) {
-    idleCallbacks.splice(0).forEach((cb) => cb())
-    await flushPreviews()
-  }
-}
 const revoked: string[] = []
 
 beforeEach(() => {
@@ -651,9 +642,6 @@ beforeEach(() => {
     revokeObjectURL: (url: string) => revoked.push(url),
   })
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0))
-  // Background rendering stays off unless a test runs the idle callbacks.
-  idleCallbacks.length = 0
-  vi.stubGlobal('requestIdleCallback', (cb: () => void) => idleCallbacks.push(cb))
 })
 
 afterEach(() => {
@@ -1148,48 +1136,29 @@ describe('editor store', () => {
     expect(view.aspect).toBeCloseTo(2.4 / 2.7)
   })
 
-  it('renders every page behind the scenes, the active document first, and again at a new size', async () => {
+  it('draws only the thumbnails asked for, never the other pages behind the scenes', async () => {
     const store = useEditorStore()
     await store.openFiles([pdfFile('a.pdf', 20), pdfFile('b.pdf', 3)])
-    const [a, b] = store.documents.map((d) => d.id) as [number, number]
-    store.select(b)
-    expect(store.renderProgress(a)).toEqual({ done: 0, total: 20 })
+    const [a, b] = store.documents as [DocumentState, DocumentState]
+    await flushPreviews()
+    expect(Object.keys(a.previews)).toEqual([])
+    expect(Object.keys(b.previews)).toEqual([])
 
-    // A chunk at a time, the active document's first.
-    await runIdle()
-    expect(store.renderProgress(b)).toEqual({ done: 3, total: 3 })
-    expect(store.renderProgress(a).done).toBe(0)
-    await runIdle()
-    expect(store.renderProgress(a).done).toBe(8)
-    await runIdle(10)
-    expect(store.renderProgress(a)).toEqual({ done: 20, total: 20 })
-    expect(idleCallbacks).toHaveLength(0)
+    // A card scrolls into view: that page, and nothing else.
+    store.requestPreview(a.id, 15)
+    await flushPreviews()
+    expect(Object.keys(a.previews)).toEqual(['15'])
+    expect(Object.keys(b.previews)).toEqual([])
 
-    // A size in another resolution tier: everything is rendered again.
+    // A size in another resolution tier: the thumbnails go, and come back
+    // only as the cards ask again.
     store.thumbSize = 320
     await nextTick()
-    expect(store.renderProgress(a).done).toBe(0)
-    expect(store.renderProgress(b).done).toBe(0)
-    await runIdle(10)
-    expect(store.renderProgress(a).done).toBe(20)
-    expect(store.renderProgress(b).done).toBe(3)
-  })
-
-  it('lets the cards on screen go before the background chunks', async () => {
-    const store = useEditorStore()
-    await store.openFiles([pdfFile('a.pdf', 20)])
-    const doc = store.active!
-
-    store.requestPreview(doc.id, 15)
-    // The card's request is waiting for its frame: the background pass steps aside.
-    idleCallbacks.splice(0).forEach((cb) => cb())
-    expect(store.renderProgress(doc.id).done).toBe(0)
     await flushPreviews()
-    expect(Object.keys(doc.previews)).toEqual(['15'])
-
-    // Then picks up the rest, skipping what's already there.
-    await runIdle(10)
-    expect(store.renderProgress(doc.id)).toEqual({ done: 20, total: 20 })
+    expect(Object.keys(a.previews)).toEqual([])
+    store.requestPreview(a.id, 15)
+    await flushPreviews()
+    expect(Object.keys(a.previews)).toEqual(['15'])
   })
 
   it("closing a merge's source keeps the thumbnails the merged document shares with it", async () => {
@@ -1328,7 +1297,7 @@ describe('editor store', () => {
     await store.openFiles([lockedPdfFile('segreto.pdf', 5), pdfFile('a.pdf', 3)])
     const [locked, a] = store.documents as [DocumentState, DocumentState]
     expect(locked.locked).toBe(true)
-    expect(store.renderProgress(locked.id)).toEqual({ done: 0, total: 0 })
+    expect(locked.pages).toHaveLength(0)
 
     // Not offered for a merge, and pages can't be moved into it.
     store.toggleTool('merge')

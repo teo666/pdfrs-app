@@ -22,7 +22,6 @@ export default {
     rename: 'Cambiar nombre de {name}',
     renameHint: 'Cambiar nombre (también con doble clic en el nombre)',
     close: 'Cerrar {name}',
-    thumbnails: 'Miniaturas de {name}',
     empty: 'No hay ningún documento abierto.',
     loading: 'Procesando…',
     dropHint:

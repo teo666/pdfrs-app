@@ -22,7 +22,6 @@ export default {
     rename: '{name} umbenennen',
     renameHint: 'Umbenennen (auch per Doppelklick auf den Namen)',
     close: '{name} schließen',
-    thumbnails: 'Vorschaubilder von {name}',
     empty: 'Kein Dokument geöffnet.',
     loading: 'Wird verarbeitet…',
     dropHint:

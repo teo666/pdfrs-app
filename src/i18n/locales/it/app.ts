@@ -20,7 +20,6 @@ export default {
     rename: 'Rinomina {name}',
     renameHint: 'Rinomina (anche con doppio clic sul nome)',
     close: 'Chiudi {name}',
-    thumbnails: 'Anteprime di {name}',
     empty: 'Nessun documento aperto.',
     loading: 'Elaborazione in corso…',
     dropHint:

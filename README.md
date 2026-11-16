@@ -157,4 +157,4 @@ MIT, vedi [LICENSE](LICENSE). Il motore pdfrs è MIT o Apache-2.0.
 
 ## Ringraziamenti
 
-pdfrs si regge su molti progetti open source, primi fra tutti [lopdf](https://github.com/J-F-Liu/lopdf), [hayro](https://github.com/LaurenzV/hayro), [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen), [Vue](https://vuejs.org) e [Vite](https://vite.dev). L'elenco completo, con licenze, è in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+pdfrs si regge su molti progetti open source, primi fra tutti [lopdf](https://github.com/J-F-Liu/lopdf), [pdf.js](https://github.com/mozilla/pdf.js), [hayro](https://github.com/LaurenzV/hayro), [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen), [Vue](https://vuejs.org) e [Vite](https://vite.dev). L'elenco completo, con licenze, è in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).

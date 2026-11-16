@@ -301,8 +301,6 @@ interface DocumentInternals {
   urls: Set<string>
   requested: Set<PageId>
   inFlight: Set<PageId>
-  /** Pages whose render failed at the current scale: the background pass skips them. */
-  failed: Set<PageId>
   flushScheduled: boolean
   /** Where a shift-click range starts: the last page clicked. */
   anchor: PageId | null
@@ -462,8 +460,6 @@ export const useEditorStore = defineStore('editor', () => {
       // An image key names an object of this baseline: another one, another image.
       inner.thumbnails.clear()
     }
-    // New pages (opened, inserted, moved in) have no thumbnail yet.
-    scheduleBackground()
     // An undo, a redo or a commit may change them too.
     if (state.metadata !== null) void refreshMetadata(state.id)
     if (state.images !== null) void refreshImages(state.id)
@@ -749,10 +745,8 @@ export const useEditorStore = defineStore('editor', () => {
     const waiting = [...inner.requested, ...inner.inFlight]
     inner.requested.clear()
     inner.inFlight.clear()
-    inner.failed.clear()
     state.previews = {}
     for (const page of waiting) requestPreview(state.id, page)
-    scheduleBackground()
   }
 
   function syncAnnotations(state: DocumentState, inner: DocumentInternals) {
@@ -792,7 +786,6 @@ export const useEditorStore = defineStore('editor', () => {
       urls: new Set(),
       requested: new Set(),
       inFlight: new Set(),
-      failed: new Set(),
       flushScheduled: false,
       anchor: null,
       assetBySignature: new Map(),
@@ -1480,9 +1473,10 @@ export const useEditorStore = defineStore('editor', () => {
 
   /**
    * Asks for a page's thumbnail. Called by each card as it scrolls into
-   * view; requests are collected for a frame and rendered in batches, so a
-   * screenful of cards becomes a few `getPreviews` range calls (which spread
-   * the work over the worker pool) instead of one call per card.
+   * view - the only way a thumbnail gets drawn: pages nobody looks at are
+   * never rendered. Requests are collected for a frame and rendered in
+   * batches, so a screenful of cards becomes a few `getPreviews` range calls
+   * (drawn by pdf.js, a few at a time) instead of one call per card.
    */
   function requestPreview(id: DocumentId, page: PageId) {
     const state = stateOf(id)
@@ -1502,107 +1496,7 @@ export const useEditorStore = defineStore('editor', () => {
     if (!inner || inner.requested.size === 0) return
     const pages = [...inner.requested]
     inner.requested.clear()
-    foreground += 1
-    try {
-      await renderPreviews(id, pages)
-    } finally {
-      foreground -= 1
-    }
-  }
-
-  // --- Background rendering ----------------------------------------------
-  //
-  // Cards only ask for their thumbnail when they scroll into view. In the
-  // gaps, the rest of the pages are rendered too - the active document's
-  // first, then the others' - so scrolling finds them ready and the sidebar
-  // can show each document's progress. All of it runs on the workers; the
-  // main thread only hands out the work.
-  //
-  // The worker pool takes jobs first come, first served, so this goes a few
-  // pages at a time and only when nothing on screen is waiting: a card that
-  // scrolls into view waits for one small chunk at most, never for the
-  // whole document.
-
-  /** Pages per background chunk: about one per worker of the pool. */
-  const BACKGROUND_CHUNK = 8
-  /** Renders for the cards on screen being collected or under way. */
-  let foreground = 0
-  let backgroundScheduled = false
-  let backgroundRunning = false
-
-  /** Runs `task` once the browser has a moment (or soon, where it can't say). */
-  function whenIdle(task: () => void) {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(task, { timeout: 500 })
-    else setTimeout(task, 50)
-  }
-
-  /** Makes sure a background pass will run: after any change that leaves pages without a thumbnail. */
-  function scheduleBackground() {
-    if (backgroundScheduled || backgroundRunning) return
-    backgroundScheduled = true
-    whenIdle(() => {
-      backgroundScheduled = false
-      void renderInBackground()
-    })
-  }
-
-  /** The next pages to render behind the scenes: the active document's first. */
-  function nextBackgroundChunk(): { id: DocumentId; pages: PageId[] } | null {
-    const ordered = [...documents.value].sort(
-      (a, b) => Number(b.id === activeId.value) - Number(a.id === activeId.value),
-    )
-    for (const state of ordered) {
-      const inner = internals.get(state.id)
-      if (!inner) continue
-      const pages: PageId[] = []
-      for (const page of state.pages) {
-        if (
-          !state.previews[page.id] &&
-          !inner.inFlight.has(page.id) &&
-          !inner.requested.has(page.id) &&
-          !inner.failed.has(page.id)
-        ) {
-          pages.push(page.id)
-          if (pages.length === BACKGROUND_CHUNK) break
-        }
-      }
-      if (pages.length) return { id: state.id, pages }
-    }
-    return null
-  }
-
-  async function renderInBackground() {
-    // Nothing changes under a drag: picked up again when it ends (see the watch below).
-    if (backgroundRunning || draggingPages.value) return
-    // The cards on screen go first: try again once they're done.
-    const waiting = [...internals.values()].some((inner) => inner.requested.size > 0)
-    if (foreground > 0 || waiting) return scheduleBackground()
-    const chunk = nextBackgroundChunk()
-    if (!chunk) return
-    backgroundRunning = true
-    try {
-      await renderPreviews(chunk.id, chunk.pages)
-    } finally {
-      backgroundRunning = false
-    }
-    scheduleBackground()
-  }
-
-  watch(draggingPages, (dragging) => {
-    if (!dragging) scheduleBackground()
-  })
-
-  /**
-   * Thumbnails rendered so far for a document, at the current size, against
-   * its page count. Starts again from nothing when the size changes (the
-   * thumbnails are rendered anew, at the new resolution) or a commit
-   * replaces the pages.
-   */
-  function renderProgress(id: DocumentId): { done: number; total: number } {
-    const state = stateOf(id)
-    if (!state) return { done: 0, total: 0 }
-    const done = state.pages.reduce((sum, page) => sum + (state.previews[page.id] ? 1 : 0), 0)
-    return { done, total: state.pages.length }
+    await renderPreviews(id, pages)
   }
 
   /** Renders `pages` of a document at the current scale, in range batches. */
@@ -1642,11 +1536,7 @@ export const useEditorStore = defineStore('editor', () => {
             },
           })
         } catch (err) {
-          if (current()) {
-            report(err)
-            // Not tried again behind the scenes (a card on screen still may).
-            for (const page of pages) if (!state.previews[page]) inner.failed.add(page)
-          }
+          if (current()) report(err)
         } finally {
           if (current()) pages.forEach((page) => inner.inFlight.delete(page))
         }
@@ -1781,7 +1671,6 @@ export const useEditorStore = defineStore('editor', () => {
     commit,
     download,
     requestPreview,
-    renderProgress,
     viewerPageId,
     viewerZoom,
     openViewer,

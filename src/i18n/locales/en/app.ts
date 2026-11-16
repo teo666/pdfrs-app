@@ -22,7 +22,6 @@ export default {
     rename: 'Rename {name}',
     renameHint: 'Rename (or double-click the name)',
     close: 'Close {name}',
-    thumbnails: 'Thumbnails of {name}',
     empty: 'No documents open.',
     loading: 'Processing…',
     dropHint: 'Drop on another document to move the pages (hold ⌥/Alt to copy them)',

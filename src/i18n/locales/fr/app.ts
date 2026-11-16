@@ -22,7 +22,6 @@ export default {
     rename: 'Renommer {name}',
     renameHint: 'Renommer (ou double-cliquez sur le nom)',
     close: 'Fermer {name}',
-    thumbnails: 'Miniatures de {name}',
     empty: 'Aucun document ouvert.',
     loading: 'Traitement en cours…',
     dropHint:

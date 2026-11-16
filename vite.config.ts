@@ -9,6 +9,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { pdfjsAssets } from 'pdfrs-editor/vite-plugin'
 
 // The pdfrs repo, sibling of this one: "pdfrs-editor" is linked from
 // ../pdfrs/packages/pdfrs-editor, and through it the wasm package from
@@ -119,7 +120,9 @@ self.addEventListener('fetch', (event) => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), vueJsx(), vueDevTools(), tailwindcss(), website()],
+  // pdfjsAssets: pdf.js's data files (wasm decoders, cmaps, standard fonts)
+  // at pdfjs/, where pdfrs-editor's renderer looks for them.
+  plugins: [vue(), vueJsx(), vueDevTools(), tailwindcss(), pdfjsAssets(), website()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
