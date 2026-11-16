@@ -304,7 +304,7 @@ test('opens a page full size and walks through the pages in their current order'
   await expect(viewer.locator('header')).toContainText('Pagina 1 di 4')
   await expect(viewer.locator('header')).toContainText('era 4')
   // 100%: one PDF point per CSS pixel (the fixture is A4, 595 x 842 pt).
-  const image = viewer.locator('img[data-full="true"]')
+  const image = viewer.locator('canvas[data-full="true"]')
   await expect(image).toHaveCSS('width', '595px')
   await expect(image).toHaveCSS('height', '842px')
 
@@ -468,7 +468,7 @@ test('draws a signature, places and moves it on a page, then writes it into the 
 
   await cards(page).nth(0).getByRole('button', { name: /a grandezza reale/ }).click()
   const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
-  await expect(viewer.locator('img[data-full="true"]')).toBeVisible()
+  await expect(viewer.locator('canvas[data-full="true"]')).toBeVisible()
   await viewer.getByRole('button', { name: 'Firma', exact: true }).click()
 
   await drawSignature(page, viewer)
@@ -533,7 +533,7 @@ test('puts a signature on every page and moves just one copy on its own', async 
   await expectAllThumbnails(page, 4)
   await cards(page).nth(0).getByRole('button', { name: /a grandezza reale/ }).click()
   const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
-  await expect(viewer.locator('img[data-full="true"]')).toBeVisible()
+  await expect(viewer.locator('canvas[data-full="true"]')).toBeVisible()
   await viewer.getByRole('button', { name: 'Firma', exact: true }).click()
   await drawSignature(page, viewer)
 
@@ -1322,12 +1322,13 @@ test('images already in the PDF: moved and resized in the viewer, at once, undon
   await page.mouse.down()
   await page.mouse.move(corner.x - start.width / 2, corner.y - start.height / 4, { steps: 5 })
   await expect(viewer.locator('[data-image-draft]')).toBeVisible()
-  const picture = viewer.locator('img').first()
-  const drawn = await picture.getAttribute('src')
+  const picture = viewer.locator('canvas[data-full="true"]')
+  const pixels = () => picture.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const drawn = await pixels()
   await page.mouse.up()
   await expect.poll(async () => (await outline.boundingBox())!.width).toBeLessThan(start.width * 0.6)
   // The page is drawn again, with the image where it went.
-  await expect.poll(() => picture.getAttribute('src')).not.toBe(drawn)
+  await expect.poll(pixels).not.toBe(drawn)
 
   // Dragged by its box, then Esc in the middle of a drag: it stays, the viewer too.
   const half = (await outline.boundingBox())!
