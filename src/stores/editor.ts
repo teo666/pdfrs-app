@@ -184,6 +184,12 @@ export interface DocumentState {
   /** Object URLs of the rendered thumbnails for the current baseline, by page id. */
   previews: Record<PageId, string>
   /**
+   * How many of `pages` have a thumbnail in `previews`: kept up to date as
+   * they arrive, so the progress bar doesn't count them all again for each
+   * one (with ten thousand pages, that was the main thread's whole time).
+   */
+  previewCount: number
+  /**
    * Goes up each time the document itself changes (a commit, an undo of
    * one, an image moved...): what a full-size view of a page watches to
    * draw it again.
@@ -303,6 +309,12 @@ interface DocumentInternals {
   inFlight: Set<PageId>
   /** Pages whose render failed at the current scale: the background pass skips them. */
   failed: Set<PageId>
+  /**
+   * Where the background pass looks for pages without a thumbnail: every
+   * page before it has one (or failed). Back to 0 when the thumbnails or the
+   * pages change.
+   */
+  backgroundCursor: number
   flushScheduled: boolean
   /** Where a shift-click range starts: the last page clicked. */
   anchor: PageId | null
@@ -462,7 +474,10 @@ export const useEditorStore = defineStore('editor', () => {
       // An image key names an object of this baseline: another one, another image.
       inner.thumbnails.clear()
     }
-    // New pages (opened, inserted, moved in) have no thumbnail yet.
+    // Pages added, removed or moved in: counted again once, and the
+    // background pass starts over (new pages have no thumbnail yet).
+    state.previewCount = state.pages.reduce((sum, page) => sum + (state.previews[page.id] ? 1 : 0), 0)
+    inner.backgroundCursor = 0
     scheduleBackground()
     // An undo, a redo or a commit may change them too.
     if (state.metadata !== null) void refreshMetadata(state.id)
@@ -751,6 +766,8 @@ export const useEditorStore = defineStore('editor', () => {
     inner.inFlight.clear()
     inner.failed.clear()
     state.previews = {}
+    state.previewCount = 0
+    inner.backgroundCursor = 0
     for (const page of waiting) requestPreview(state.id, page)
     scheduleBackground()
   }
@@ -793,6 +810,7 @@ export const useEditorStore = defineStore('editor', () => {
       requested: new Set(),
       inFlight: new Set(),
       failed: new Set(),
+      backgroundCursor: 0,
       flushScheduled: false,
       anchor: null,
       assetBySignature: new Map(),
@@ -807,6 +825,7 @@ export const useEditorStore = defineStore('editor', () => {
       canRedo: false,
       hasPendingChanges: false,
       previews: {},
+      previewCount: 0,
       baselineVersion: 0,
       busy: false,
       selection: new Set(),
@@ -1554,8 +1573,15 @@ export const useEditorStore = defineStore('editor', () => {
     for (const state of ordered) {
       const inner = internals.get(state.id)
       if (!inner) continue
+      // From the cursor on: the pages before it are done, and stay done
+      // until the cursor goes back to 0 (another size, other pages).
+      const all = state.pages
+      let index = inner.backgroundCursor
+      while (index < all.length && (state.previews[all[index]!.id] || inner.failed.has(all[index]!.id))) index++
+      inner.backgroundCursor = index
       const pages: PageId[] = []
-      for (const page of state.pages) {
+      for (; index < all.length && pages.length < BACKGROUND_CHUNK; index++) {
+        const page = all[index]!
         if (
           !state.previews[page.id] &&
           !inner.inFlight.has(page.id) &&
@@ -1563,7 +1589,6 @@ export const useEditorStore = defineStore('editor', () => {
           !inner.failed.has(page.id)
         ) {
           pages.push(page.id)
-          if (pages.length === BACKGROUND_CHUNK) break
         }
       }
       if (pages.length) return { id: state.id, pages }
@@ -1601,8 +1626,7 @@ export const useEditorStore = defineStore('editor', () => {
   function renderProgress(id: DocumentId): { done: number; total: number } {
     const state = stateOf(id)
     if (!state) return { done: 0, total: 0 }
-    const done = state.pages.reduce((sum, page) => sum + (state.previews[page.id] ? 1 : 0), 0)
-    return { done, total: state.pages.length }
+    return { done: state.previewCount, total: state.pages.length }
   }
 
   /** Renders `pages` of a document at the current scale, in range batches. */
@@ -1612,8 +1636,9 @@ export const useEditorStore = defineStore('editor', () => {
     if (!state || !inner) return
 
     const order = inner.doc.pages().map((p) => p.id)
+    const positionOf = new Map(order.map((page, index) => [page, index + 1]))
     const positions = pages
-      .map((page) => order.indexOf(page) + 1)
+      .map((page) => positionOf.get(page) ?? 0)
       .filter((position) => position > 0)
       .sort((a, b) => a - b)
 
@@ -1638,6 +1663,7 @@ export const useEditorStore = defineStore('editor', () => {
             range,
             onPreview: (preview) => {
               if (!current() || !internals.has(id)) return
+              if (!state.previews[preview.id]) state.previewCount += 1
               state.previews[preview.id] = urlFor(inner, preview.png)
             },
           })
