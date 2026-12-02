@@ -15,6 +15,7 @@ export default {
     invalidJpeg: 'not a valid JPEG: {detail}',
     imageDecode: 'couldn’t decode the image',
     imageDraw: 'couldn’t draw the image',
+    cannotWrite: 'Couldn’t write to “{name}”: the file was not saved',
   },
   /** What just happened, as the notice at the bottom says it. */
   notices: {
@@ -34,12 +35,14 @@ export default {
     /** `before`/`after`: the file's size, formatted. */
     compressed: 'Created “{name}”: from {before} to {after} (−{percent}%)',
     nothingToCompress: 'No image gets lighter at this level: the file stays as it is',
+    saved: 'Saved to “{name}”',
   },
   /** The buttons on the notices. */
   actions: {
     open: 'Open',
     backToOriginal: 'Back to the original',
     backToProtected: 'Back to the protected one',
+    saveAs: 'Save as…',
   },
   /** Names given to the documents and files the app makes. */
   names: {

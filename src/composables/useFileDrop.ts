@@ -1,11 +1,15 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
+import { handlesFromDrop, type OpenedFile } from '@/lib/fileAccess'
+
 /**
- * Accepts files dropped anywhere on the window. `dragging` is true while
- * files are being dragged over it, to show an overlay. Drags that carry no
- * files (like reordering pages inside the grid) are ignored entirely.
+ * Accepts files dropped anywhere on the window, with their handles where
+ * the browser gives them (so they can be saved back in place). `dragging`
+ * is true while files are being dragged over it, to show an overlay. Drags
+ * that carry no files (like reordering pages inside the grid) are ignored
+ * entirely.
  */
-export function useFileDrop(onFiles: (files: File[]) => void) {
+export function useFileDrop(onFiles: (files: OpenedFile[]) => void) {
   const dragging = ref(false)
   // dragenter/dragleave fire for every child element crossed, so a counter
   // (not a boolean) tells when the pointer has really left the window.
@@ -37,8 +41,11 @@ export function useFileDrop(onFiles: (files: File[]) => void) {
     event.preventDefault()
     depth = 0
     dragging.value = false
-    const files = Array.from(event.dataTransfer?.files ?? [])
-    if (files.length > 0) onFiles(files)
+    if (!event.dataTransfer) return
+    // Read now: the drop's items are only there during the event.
+    void handlesFromDrop(event.dataTransfer).then((files) => {
+      if (files.length > 0) onFiles(files)
+    })
   }
 
   onMounted(() => {

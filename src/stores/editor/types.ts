@@ -97,6 +97,14 @@ export interface DocumentState {
   canUndo: boolean
   canRedo: boolean
   hasPendingChanges: boolean
+  /**
+   * Differs from what was last saved, or downloaded: from the file it was
+   * opened from, or - for a document the app made (a merge, a part...) -
+   * never saved at all.
+   */
+  unsaved: boolean
+  /** The file "Salva" writes to (its name), when there is one: see `DocumentInternals.handle`. */
+  fileName: string | null
   /** Object URLs of the rendered thumbnails for the current baseline, by page id. */
   previews: Record<PageId, string>
   /**
@@ -199,11 +207,30 @@ export type SelectMode = 'only' | 'toggle' | 'range'
 export interface Notice {
   message: string
   action?: { label: string; run: () => void }
+  /** Something didn't happen (a file that couldn't be written): shown as a warning. */
+  warning?: boolean
+}
+
+/** How a document came to be, for `register`. */
+export interface RegisterOptions {
+  /** The file on disk it was opened from: "Salva" writes back to it. */
+  handle?: FileSystemFileHandle
+  /** Made by the app (a merge, a part, a protected copy...): unsaved until saved. */
+  derived?: boolean
 }
 
 /** Bookkeeping that the UI never reads, kept out of the reactive state. */
 export interface DocumentInternals {
   doc: PdfDocument
+  /**
+   * Where "Salva" writes: the PDF it was opened from (picker, drop or "Apri
+   * con"), or the file of the last "Salva come…". Never a JPEG (it'd become
+   * a PDF), a document the app made, or an unlocked copy (the original would
+   * lose its password).
+   */
+  handle: FileSystemFileHandle | null
+  /** Made by the app and not saved yet: unsaved whatever the model says. */
+  neverSaved: boolean
   /**
    * The baseline the `previews` were rendered from. Previews only depend on
    * it (pending rotations/deletions are shown with CSS), so they're thrown
@@ -275,10 +302,10 @@ export interface EditorContext {
   api: EditorApi
   stateOf(id: DocumentId): DocumentState | undefined
   report(err: unknown): void
-  notify(message: string, action?: Notice['action']): void
+  notify(message: string, action?: Notice['action'], warning?: boolean): void
   urlFor(inner: DocumentInternals, png: Uint8Array): string
   sync(id: DocumentId): void
-  register(id: DocumentId, name: string): void
+  register(id: DocumentId, name: string, options?: RegisterOptions): void
   select(id: DocumentId): void
   edit(fn: (doc: PdfDocument) => void): void
   runBusy(fn: (doc: PdfDocument, state: DocumentState) => Promise<void>): Promise<void>

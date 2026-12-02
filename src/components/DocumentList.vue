@@ -7,7 +7,7 @@ import AppIcon from './AppIcon.vue'
 import IconButton from './IconButton.vue'
 import InlineRename from './InlineRename.vue'
 import { PAGE_DRAG_TYPE } from '@/lib/reorder'
-import { useEditorStore } from '@/stores/editor'
+import { useEditorStore, type DocumentState } from '@/stores/editor'
 
 const { t } = useI18n()
 const store = useEditorStore()
@@ -17,6 +17,15 @@ const emit = defineEmits<{ open: [] }>()
 const progress = computed(
   () => new Map(store.documents.map((doc) => [doc.id, store.renderProgress(doc.id)])),
 )
+/** What the dot by a document's name says: edits not applied, not saved, or both. */
+const dotTitle = (doc: DocumentState) =>
+  [
+    doc.hasPendingChanges ? t('app.documents.pending') : '',
+    doc.unsaved ? t('app.documents.unsavedTitle') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
 const percent = (id: DocumentId) => {
   const { done, total } = progress.value.get(id) ?? { done: 0, total: 0 }
   return total ? (100 * done) / total : 100
@@ -123,10 +132,15 @@ function onDrop(event: DragEvent, id: DocumentId) {
               >{{ doc.name }}</span
             >
             <span class="flex items-center gap-1.5 text-xs text-fg-muted">
+              <!-- Edits not applied (orange), or not saved anywhere yet (the document's colour). -->
               <span
-                v-if="doc.hasPendingChanges"
-                class="size-1.75 rounded-full bg-warning"
-                :title="t('app.documents.pending')"
+                v-if="doc.hasPendingChanges || doc.unsaved"
+                class="size-1.75 rounded-full"
+                :class="doc.hasPendingChanges ? 'bg-warning' : 'bg-current'"
+                role="img"
+                :aria-label="dotTitle(doc)"
+                :title="dotTitle(doc)"
+                :data-unsaved="doc.unsaved || undefined"
               />
               <template v-if="!doc.locked">{{ doc.pages.length }}</template>
             </span>

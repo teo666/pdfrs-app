@@ -16,6 +16,7 @@ export default {
     invalidJpeg: 'no es un JPEG válido: {detail}',
     imageDecode: 'no se puede decodificar la imagen',
     imageDraw: 'no se puede dibujar la imagen',
+    cannotWrite: 'No se pudo escribir en «{name}»: el archivo no se ha guardado',
   },
   /** What just happened, as the notice at the bottom says it. */
   notices: {
@@ -35,12 +36,14 @@ export default {
     /** `before`/`after`: the file's size, formatted. */
     compressed: 'Se ha creado «{name}»: de {before} a {after} (−{percent} %)',
     nothingToCompress: 'Ninguna imagen se aligera con este nivel: el archivo queda como está',
+    saved: 'Guardado en «{name}»',
   },
   /** The buttons on the notices. */
   actions: {
     open: 'Abrir',
     backToOriginal: 'Volver al original',
     backToProtected: 'Volver al protegido',
+    saveAs: 'Guardar como…',
   },
   /** Names given to the documents and files the app makes. */
   names: {

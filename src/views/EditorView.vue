@@ -16,19 +16,35 @@ import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
 import ToolPanel from '@/components/ToolPanel.vue'
 import ToolRail from '@/components/ToolRail.vue'
 import { useFileDrop } from '@/composables/useFileDrop'
+import { useLaunchQueue } from '@/composables/useLaunchQueue'
+import { canOpenHandles, pickOpenHandles } from '@/lib/fileAccess'
 import { pickFiles } from '@/lib/files'
 import { THUMB_SIZE, useEditorStore } from '@/stores/editor'
 
 const { t } = useI18n()
 const store = useEditorStore()
 const { dragging } = useFileDrop((files) => store.openFiles(files))
+useLaunchQueue((files) => store.openFiles(files))
 
+/** Opens files: with their handles where the browser can (so "Salva" writes back), else with an <input>. */
 async function openPicker() {
-  const files = await pickFiles()
-  if (files.length > 0) await store.openFiles(files)
+  try {
+    const files = canOpenHandles() ? await pickOpenHandles() : await pickFiles()
+    if (files.length > 0) await store.openFiles(files)
+  } catch (err) {
+    store.error = err instanceof Error ? err.message : String(err)
+  }
 }
 
 function onKeyDown(event: KeyboardEvent) {
+  // Saving works from anywhere, the viewer and the fields included, and the
+  // browser's own "save the page" never shows.
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    if (event.repeat) return
+    void (event.shiftKey ? store.saveAs() : store.save())
+    return
+  }
   // The viewer has its own keys, and editing from behind it would be invisible.
   if (store.viewerPageId !== null) return
   const target = event.target as HTMLElement | null
@@ -62,8 +78,22 @@ function onKeyDown(event: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeyDown))
-onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
+/** Closing the tab (or reloading it) with changes not saved anywhere: the browser asks first. */
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (!store.hasUnsavedDocuments) return
+  event.preventDefault()
+  // Older browsers want this set as well.
+  event.returnValue = ''
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('beforeunload', onBeforeUnload)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
 </script>
 
 <template>
@@ -160,7 +190,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
         class="fixed inset-x-0 bottom-5 z-50 mx-auto flex w-fit max-w-[min(560px,calc(100%-32px))] items-center gap-3 rounded-card border border-line bg-surface py-2 pr-2 pl-3.5 shadow-lift"
         role="status"
       >
-        <AppIcon name="check" class="text-accent" />
+        <AppIcon
+          :name="store.notice.warning ? 'alert' : 'check'"
+          :class="store.notice.warning ? 'text-warning' : 'text-accent'"
+        />
         <span>{{ store.notice.message }}</span>
         <AppButton
           v-if="store.notice.action"

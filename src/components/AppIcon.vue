@@ -17,6 +17,12 @@ const paths = {
   redo: ['m15 14 5-5-5-5', 'M20 9H9.5a5.5 5.5 0 0 0 0 11H13'],
   check: ['M20 6 9 17l-5-5'],
   download: ['M12 3v12', 'm7 10 5 5 5-5', 'M5 21h14'],
+  /** A floppy disk: save to the file. */
+  save: [
+    'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z',
+    'M17 21v-8H7v8',
+    'M7 3v5h8',
+  ],
   plus: ['M12 5v14', 'M5 12h14'],
   close: ['M18 6 6 18', 'M6 6l12 12'],
   file: ['M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z', 'M14 3v6h6'],

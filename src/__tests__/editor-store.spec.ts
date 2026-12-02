@@ -32,11 +32,24 @@ vi.mock('pdfrs-editor', () => {
     photos?: Record<number, { pageSize: string; margin?: number }>
   }
 
+  type Snapshot = { bytes: Uint8Array; pages: Page[]; annotations: unknown; meta: Meta; rev: number }
+  /** Every state of every document gets its own number, like the model's revisions. */
+  let nextRevision = 1
+
   class FakeDocument {
     bytes: Uint8Array
     pageList: Page[]
-    undoStack: { bytes: Uint8Array; pages: Page[]; annotations: unknown; meta: Meta }[] = []
-    redoStack: { bytes: Uint8Array; pages: Page[]; annotations: unknown; meta: Meta }[] = []
+    undoStack: Snapshot[] = []
+    redoStack: Snapshot[] = []
+    /** Which state this is, and which were saved (see PdfDocument.hasUnsavedChanges). */
+    rev = nextRevision++
+    savedRevs = new Set([this.rev])
+    hasUnsavedChanges() {
+      return !this.savedRevs.has(this.rev)
+    }
+    markSaved() {
+      this.savedRevs = new Set([this.rev])
+    }
     /** Properties: what the baseline holds, and the edits pending over it (null: remove). */
     meta: Meta = { base: { title: 'Relazione', author: 'Mario Rossi' }, pending: {} }
     pngs = new Map<string, Uint8Array>()
@@ -72,8 +85,10 @@ vi.mock('pdfrs-editor', () => {
         pages: structuredClone(this.pageList),
         annotations: this.annotationList,
         meta: structuredClone(this.meta),
+        rev: this.rev,
       })
       this.redoStack = []
+      this.rev = nextRevision++
     }
     /** One image (key "5 0"), drawn on pages 1 and 2. */
     imageReport = {
@@ -397,8 +412,9 @@ vi.mock('pdfrs-editor', () => {
         pages: this.pageList,
         annotations: this.annotationList,
         meta: this.meta,
+        rev: this.rev,
       })
-      ;({ bytes: this.bytes, pages: this.pageList, meta: this.meta } = prev)
+      ;({ bytes: this.bytes, pages: this.pageList, meta: this.meta, rev: this.rev } = prev)
       this.annotationList = prev.annotations as typeof this.annotationList
       return true
     }
@@ -410,13 +426,17 @@ vi.mock('pdfrs-editor', () => {
         pages: this.pageList,
         annotations: this.annotationList,
         meta: this.meta,
+        rev: this.rev,
       })
-      ;({ bytes: this.bytes, pages: this.pageList, meta: this.meta } = next)
+      ;({ bytes: this.bytes, pages: this.pageList, meta: this.meta, rev: this.rev } = next)
       this.annotationList = next.annotations as typeof this.annotationList
       return true
     }
     async commit() {
+      // A saved state stays saved: the same bytes get exported after it.
+      const wasSaved = !this.hasUnsavedChanges()
       this.save()
+      if (wasSaved) this.savedRevs.add(this.rev)
       const kept = this.pageList.filter((p) => !p.markedForDeletion)
       this.bytes = new Uint8Array([kept.length])
       this.meta = { base: await this.getMetadata(), pending: {} }
@@ -1582,3 +1602,185 @@ describe('editor store', () => {
   })
 })
 
+
+/** A file on disk as the File System Access API hands it over, writes kept in `written`. */
+function fakeHandle(name: string, pages = 3, permission: PermissionState = 'granted') {
+  const handle = {
+    kind: 'file' as const,
+    name,
+    permission,
+    written: null as Uint8Array | null,
+    async getFile() {
+      return pdfFile(name, pages)
+    },
+    async createWritable() {
+      let data: Uint8Array | null = null
+      return {
+        async write(chunk: Uint8Array) {
+          data = chunk
+        },
+        async close() {
+          handle.written = data
+        },
+        async abort() {},
+      }
+    },
+    async queryPermission() {
+      return handle.permission === 'granted' ? 'granted' : 'prompt'
+    },
+    async requestPermission() {
+      return handle.permission
+    },
+    async isSameEntry(other: unknown) {
+      return other === handle
+    },
+  }
+  return handle
+}
+
+const asHandle = (handle: ReturnType<typeof fakeHandle>) =>
+  handle as unknown as FileSystemFileHandle
+
+describe('saving', () => {
+  /** The browser has the File System Access API; the save picker answers with `picked`. */
+  function withPickers(picked: () => ReturnType<typeof fakeHandle> | null) {
+    const asked: string[] = []
+    vi.stubGlobal('showOpenFilePicker', async () => [])
+    vi.stubGlobal('showSaveFilePicker', async (options: { suggestedName: string }) => {
+      asked.push(options.suggestedName)
+      const handle = picked()
+      if (!handle) throw new DOMException('cancelled', 'AbortError')
+      return handle
+    })
+    return asked
+  }
+
+  it('saves to the file it was opened from, and is saved again', async () => {
+    withPickers(() => null)
+    const store = useEditorStore()
+    const file = fakeHandle('contratto.pdf', 3)
+    await store.openFiles([{ file: await file.getFile(), handle: asHandle(file) }])
+    const doc = store.active!
+    expect(doc.fileName).toBe('contratto.pdf')
+    expect(doc.unsaved).toBe(false)
+    expect(store.hasUnsavedDocuments).toBe(false)
+
+    store.rotate(1, 90)
+    expect(doc.unsaved).toBe(true)
+    expect(store.hasUnsavedDocuments).toBe(true)
+
+    await store.save()
+    expect(file.written).toEqual(new Uint8Array([3]))
+    expect(doc.unsaved).toBe(false)
+    // Saving doesn't apply the edits: they're still pending.
+    expect(doc.hasPendingChanges).toBe(true)
+    expect(store.notice?.message).toBe('Salvato in «contratto.pdf»')
+
+    // Back before the save: unsaved again, and saved once more forward.
+    store.undo()
+    expect(doc.unsaved).toBe(true)
+    store.redo()
+    expect(doc.unsaved).toBe(false)
+  })
+
+  it('a document the app made is unsaved, and saving it asks where', async () => {
+    const target = fakeHandle('scelto.pdf')
+    const asked = withPickers(() => target)
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('relazione.pdf', 5)])
+    store.selectPage(2, 'only')
+    await store.extractSelected()
+    store.notice?.action?.run()
+    const extracted = store.active!
+    expect(extracted.unsaved).toBe(true)
+    expect(extracted.fileName).toBeNull()
+
+    await store.save()
+    expect(asked).toEqual(['relazione (estratto).pdf'])
+    expect(target.written).not.toBeNull()
+    expect(extracted.unsaved).toBe(false)
+    expect(extracted.name).toBe('scelto.pdf')
+    expect(extracted.fileName).toBe('scelto.pdf')
+
+    // From now on "Salva" writes there without asking.
+    store.rotate(1, 90)
+    await store.save()
+    expect(asked).toHaveLength(1)
+  })
+
+  it('a photo has no file to save to; a cancelled picker saves nothing', async () => {
+    const asked = withPickers(() => null)
+    const store = useEditorStore()
+    const photo = fakeHandle('foto.jpg')
+    const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'foto.jpg')
+    await store.openFiles([{ file: jpeg, handle: asHandle(photo) }])
+    expect(store.active?.fileName).toBeNull()
+
+    await store.save()
+    expect(asked).toEqual(['foto.pdf'])
+    expect(photo.written).toBeNull()
+    expect(store.error).toBeNull()
+  })
+
+  it('without the API, saving downloads, and a download counts as saved', async () => {
+    const store = useEditorStore()
+    const clicks: string[] = []
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicks.push(this.download)
+      })
+    try {
+      await store.openFiles([pdfFile('a.pdf', 2)])
+      store.rotate(1, 90)
+      await store.save()
+      expect(clicks).toEqual(['a.pdf'])
+      expect(store.active?.unsaved).toBe(false)
+
+      store.rotate(1, 90)
+      await store.saveAs()
+      expect(clicks).toEqual(['a.pdf', 'a.pdf'])
+    } finally {
+      click.mockRestore()
+    }
+  })
+
+  it('a file it may not write to: nothing written, a warning that offers "Salva come…"', async () => {
+    const elsewhere = fakeHandle('copia.pdf')
+    const asked = withPickers(() => elsewhere)
+    const store = useEditorStore()
+    const file = fakeHandle('bloccato.pdf', 3, 'denied')
+    await store.openFiles([{ file: await file.getFile(), handle: asHandle(file) }])
+    store.rotate(1, 90)
+
+    await store.save()
+    expect(file.written).toBeNull()
+    expect(store.active?.unsaved).toBe(true)
+    expect(store.notice).toMatchObject({
+      message: 'Impossibile scrivere su «bloccato.pdf»: il file non è stato salvato',
+      warning: true,
+      action: { label: 'Salva come…' },
+    })
+
+    store.notice!.action!.run()
+    await vi.waitFor(() => expect(elsewhere.written).not.toBeNull())
+    expect(asked).toEqual(['bloccato.pdf'])
+    expect(store.active?.name).toBe('copia.pdf')
+  })
+
+  it('a file already open is picked, not opened twice', async () => {
+    withPickers(() => null)
+    const store = useEditorStore()
+    const a = fakeHandle('a.pdf', 2)
+    const b = fakeHandle('b.pdf', 4)
+    await store.openFiles([
+      { file: await a.getFile(), handle: asHandle(a) },
+      { file: await b.getFile(), handle: asHandle(b) },
+    ])
+    expect(store.active?.name).toBe('a.pdf')
+
+    await store.openFiles([{ file: await b.getFile(), handle: asHandle(b) }])
+    expect(store.documents.map((d) => d.name)).toEqual(['a.pdf', 'b.pdf'])
+    expect(store.active?.name).toBe('b.pdf')
+  })
+})

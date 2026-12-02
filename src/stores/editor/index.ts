@@ -8,6 +8,7 @@ import { createDocumentData } from './documentData'
 import { createPages } from './pages'
 import { createPreferences } from './preferences'
 import { createPreviews } from './previews'
+import { createSaving } from './saving'
 import type { EditorApi } from './types'
 import { createViewer } from './viewer'
 
@@ -29,8 +30,7 @@ export {
 export const useEditorStore = defineStore('editor', () => {
   const prefs = createPreferences()
   const { imagePage, imageMargin, thumbSize, previewScale } = prefs
-  const { ctx, dismissNotice, openFiles, rename, close, commit, download, dismissError } =
-    createCore(prefs)
+  const { ctx, dismissNotice, openFiles, rename, close, commit, dismissError } = createCore(prefs)
   const {
     documents,
     activeId,
@@ -130,6 +130,7 @@ export const useEditorStore = defineStore('editor', () => {
     unlock,
   } = createDerived(ctx)
   const { viewerZoom, openViewer, closeViewer, stepViewer, renderPageImage } = createViewer(ctx)
+  const { hasUnsavedDocuments, download, save, saveAs } = createSaving(ctx)
 
   // Bound now that every function exists: sync() calls these in other areas.
   Object.assign(ctx.api, {
@@ -235,6 +236,9 @@ export const useEditorStore = defineStore('editor', () => {
     goToHistory,
     commit,
     download,
+    save,
+    saveAs,
+    hasUnsavedDocuments,
     requestPreview,
     renderProgress,
     viewerPageId,

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { inflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './fixtures'
 
 import { bigPdf, imagePlacements, outlinedPdf, permissionsOf, restrictedPdf } from './big-pdf'
 

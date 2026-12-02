@@ -61,7 +61,13 @@
 - **Proprietà**: titolo, autore, date…
 - **Cronologia** di ogni modifica, con annulla e ripeti (⌘Z / ⇧⌘Z), anche dopo aver applicato.
 
-Le modifiche restano in sospeso finché non le applichi o scarichi il PDF.
+Le modifiche restano in sospeso finché non le applichi, salvi o scarichi il PDF.
+
+**Salvare e «Apri con»**
+- **Salva** (⌘S / Ctrl+S) scrive sul file da cui hai aperto il PDF, con tutte le modifiche; **Salva come…** (⇧⌘S / Ctrl+Maiusc+S) lo scrive in un file che scegli, e da lì «Salva» scrive in quello. Un documento creato dall'app (un'unione, una parte, una copia protetta…) o nato da una foto chiede la prima volta dove salvarlo.
+- Un pallino accanto al nome e «non salvato» sotto il titolo dicono quali documenti hanno modifiche non ancora salvate; chiudendo la scheda il browser chiede conferma.
+- Con l'app installata (Chrome, Edge), «Apri con → pdfrs» dal Finder o da Esplora risorse apre PDF e JPEG direttamente nell'app, nella finestra già aperta.
+- Salva, Salva come e «Apri con» usano la File System Access API, che c'è in Chrome, Edge e negli altri Chromium sul computer. In Firefox, Safari e sui telefoni al loro posto c'è **Scarica**, che salva una copia nei download (⌘S scarica).
 
 ## Estensione per il browser
 
@@ -84,8 +90,9 @@ Il modulo wasm viene compilato una volta sola e condiviso da tutti i worker.
 
 | Percorso | Ruolo |
 | --- | --- |
-| `src/stores/editor.ts` | Store Pinia. Tiene una copia reattiva dello stato del modello, che non è reattivo, e raggruppa per frame le richieste di miniature |
-| `src/views/EditorView.vue` | Layout, scorciatoie da tastiera, file trascinati sulla finestra |
+| `src/stores/editor/` | Store Pinia, in moduli (`index.ts` li mette insieme). Tiene una copia reattiva dello stato del modello, che non è reattivo, e raggruppa per frame le richieste di miniature; `saving.ts` salva sul file aperto, con «Salva come…» o scaricando |
+| `src/views/EditorView.vue` | Layout, scorciatoie da tastiera, file trascinati sulla finestra o aperti con l'app installata, avviso alla chiusura |
+| `src/lib/fileAccess.ts` | File System Access API: aprire con un handle, chiedere il permesso, scrivere sul file. `src/types/file-system-access.d.ts` ne dà i tipi |
 | `src/components/ToolRail.vue`, `ToolPanel.vue` | Colonna degli strumenti a destra e il loro pannello (`SignTool`, `ImageTool`, `TextTool`, `WatermarkTool`, `PageNumbersTool`, `MergeTool`, `SplitTool`, `NupTool`, `BookletTool`, `OutlineTool`, `ImagesTool`, `ProtectTool`, `PropertiesTool`, `HistoryTool`) |
 | `src/components/` | `PageGrid` (griglia e riordino; il commento in testa spiega i vincoli di prestazioni), `PageCard`, `PageViewer`, `DocumentList`, `DocumentToolbar`, `EmptyState`… |
 | `src/components/TextStamp.vue` | Il testo disegnato in SVG con le stesse metriche del motore, così l'anteprima corrisponde al PDF |
@@ -123,6 +130,8 @@ pnpm build:extension   # l'estensione, in dist-extension/
 ```
 
 La prima volta Playwright ha bisogno del browser: `pnpm exec playwright install chromium`.
+
+Gli e2e prendono `test` da `e2e/fixtures.ts`, che toglie dalla pagina i picker della File System Access API: Playwright non sa guidare i dialoghi nativi, quindi i test aprono con l'`<input>` e salvano scaricando. `e2e/save.spec.ts` li rimette con `test.use({ fileSystemAccess: true })` e un finto file system nella pagina.
 
 Per aggiungere un testo: mettilo in `src/i18n/locales/it/<area>.ts` e nelle stesse chiavi delle altre quattro lingue. Il type-check segnala la chiave mancante, il test delle lingue segnaposto e plurali diversi. I test girano in italiano.
 
