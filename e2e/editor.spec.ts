@@ -24,6 +24,15 @@ async function openFiles(page: Page, ...names: string[]) {
 
 const cards = (page: Page) => page.locator('main article')
 
+/**
+ * A downloaded file's name, as the app asked for it: WebKit on Linux puts
+ * "_" for every space in the name it suggests, so a space matches either.
+ */
+function fileName(name: string): RegExp {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ _]')
+  return new RegExp(`^${escaped}$`)
+}
+
 /** Reading the clipboard back needs a permission only Chromium grants to tests. */
 async function allowClipboard(context: BrowserContext, browserName: string) {
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -698,7 +707,7 @@ test('renames a document from the sidebar or from its title', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Contratto firmato' })).toBeVisible()
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Scarica' }).click()
-  expect((await downloadPromise).suggestedFilename()).toBe('Contratto firmato.pdf')
+  expect((await downloadPromise).suggestedFilename()).toMatch(fileName('Contratto firmato.pdf'))
 })
 
 test('merge panel: drag to reorder, take out and add back documents', async ({ page }) => {
@@ -1218,7 +1227,7 @@ test('protects a copy with a password, opens a protected PDF and unlocks it', as
   const downloadPromise = page.waitForEvent('download')
   await locked.getByRole('button', { name: 'Scarica protetto' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toBe('ten_pages (protetto).pdf')
+  expect(download.suggestedFilename()).toMatch(fileName('ten_pages (protetto).pdf'))
   const encrypted = await readFile(await download.path())
   expect(encrypted.toString('latin1')).toMatch(/\/Encrypt\s/)
 
@@ -1332,7 +1341,7 @@ test('images already in the PDF: listed, downloaded, removed from the viewer, un
   const imagePromise = page.waitForEvent('download')
   await panel.getByRole('button', { name: 'Scarica l’immagine di pagina 1' }).click()
   const image = await imagePromise
-  expect(image.suggestedFilename()).toBe('photo - immagine 1.jpg')
+  expect(image.suggestedFilename()).toMatch(fileName('photo - immagine 1.jpg'))
   expect(await readFile(await image.path())).toEqual(await readFile(fixture('photo.jpg')))
 
   // Opened from the list: the viewer shows it selected, and takes it away.
