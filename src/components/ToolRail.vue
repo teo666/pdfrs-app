@@ -33,13 +33,13 @@ const tools: { id: ToolId; icon: IconName }[] = [
 
 <template>
   <nav
-    class="flex min-h-0 flex-col items-center gap-1 overflow-y-auto border-l border-line bg-surface px-2 py-3"
+    class="flex min-h-0 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto border-l border-line bg-surface px-2 py-3 [scrollbar-gutter:stable]"
     :aria-label="t('tools.rail.navLabel')"
   >
     <button
       v-for="tool in tools"
       :key="tool.id"
-      class="flex w-19 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-[11px]/tight font-medium transition-colors"
+      class="flex w-19 max-w-full shrink-0 cursor-pointer flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-[11px]/tight font-medium hyphens-auto transition-colors [overflow-wrap:anywhere]"
       :class="
         store.activeTool === tool.id
           ? 'bg-accent-soft text-accent'
