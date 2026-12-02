@@ -85,15 +85,9 @@ const inlineLabel = computed(() =>
 </script>
 
 <template>
-  <!--
-    content-visibility: auto lets the browser skip layout and paint of the
-    cards that are off screen - with a thousand pages, reordering would
-    otherwise relayout all of them. The intrinsic size is only the
-    placeholder height until a card has been rendered once.
-  -->
   <article
     ref="root"
-    class="group relative flex cursor-grab flex-col gap-2 rounded-card bg-surface p-2.5 shadow-card transition-[box-shadow,opacity] [contain-intrinsic-size:auto_240px] [content-visibility:auto] hover:shadow-lift"
+    class="group relative flex cursor-grab flex-col gap-2 rounded-card bg-surface p-2.5 shadow-card transition-[box-shadow,opacity] hover:shadow-lift"
     :class="[
       selected
         ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas in-data-[drag=selection]:opacity-35'

@@ -200,7 +200,9 @@ test('dragging over a 900-page document touches nothing but the drop indicator',
   await page.getByRole('button', { name: 'Apri file' }).first().click()
   const chooser = await chooserPromise
   await chooser.setFiles({ name: 'grande.pdf', mimeType: 'application/pdf', buffer: await bigPdf(30) })
-  await expect(cards(page)).toHaveCount(900)
+  // Virtual scrolling: a few rows of cards in the DOM, not 900.
+  await expect(cards(page).first()).toBeVisible()
+  expect(await cards(page).count()).toBeLessThan(100)
   // Let every thumbnail arrive first (they're rendered in the background
   // too): they change the cards on their own, and would muddle the check below.
   await expectRendered(page, 'grande.pdf', 900, 60_000)
@@ -256,23 +258,32 @@ test('dragging over a 900-page document touches nothing but the drop indicator',
   expect(mutations.filter((m) => m.startsWith('card'))).toEqual([])
 
   // Worst case for the reorder: the last page dropped in front of the first.
-  await cards(page).nth(0).scrollIntoViewIfNeeded()
-  await page.evaluate(() => {
-    const all = [...document.querySelectorAll<HTMLElement>('main article')]
+  // The drag starts at the bottom of the grid, then the view goes back to
+  // the top (as the browser scrolls during a drag): the dragged card stays
+  // mounted, off screen, so the drop still finds it.
+  const main = page.locator('main')
+  await main.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  const last = page.locator('main article[data-page-id="900"]')
+  await expect(last).toBeVisible()
+  await last.evaluate((el) => {
     const transfer = new DataTransfer()
-    const first = all[0]!.getBoundingClientRect()
-    const init = {
-      dataTransfer: transfer,
-      bubbles: true,
-      cancelable: true,
-      clientX: first.left + 5,
-      clientY: first.top + 10,
-    }
-    all[899]!.dispatchEvent(new DragEvent('dragstart', { dataTransfer: transfer, bubbles: true }))
-    all[0]!.dispatchEvent(new DragEvent('dragover', init))
-    all[0]!.dispatchEvent(new DragEvent('drop', init))
+    ;(window as unknown as { __transfer: DataTransfer }).__transfer = transfer
+    el.dispatchEvent(new DragEvent('dragstart', { dataTransfer: transfer, bubbles: true }))
+  })
+  await main.evaluate((el) => el.scrollTo(0, 0))
+  await expect(page.locator('main article[data-page-id="900"][data-kept]')).toHaveCount(1)
+  await expect(page.locator('main article[data-page-id="1"]')).toBeVisible()
+  await page.evaluate(() => {
+    const transfer = (window as unknown as { __transfer: DataTransfer }).__transfer
+    const first = document.querySelector<HTMLElement>('main article[data-page-id="1"]')!
+    const rect = first.getBoundingClientRect()
+    const init = { dataTransfer: transfer, bubbles: true, cancelable: true, clientX: rect.left + 5, clientY: rect.top + 10 }
+    first.dispatchEvent(new DragEvent('dragover', init))
+    first.dispatchEvent(new DragEvent('drop', init))
   })
   await expect.poll(async () => (await pageIds(page)).slice(0, 3)).toEqual([900, 1, 2])
+  // Nothing kept off screen once the drag is over.
+  await expect(page.locator('main article[data-kept]')).toHaveCount(0)
   await expect(cards(page).nth(1).locator('footer')).toContainText('2')
 })
 

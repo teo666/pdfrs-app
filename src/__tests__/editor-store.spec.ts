@@ -1175,6 +1175,26 @@ describe('editor store', () => {
     expect(store.renderProgress(b).done).toBe(3)
   })
 
+  it('keeps its count of thumbnails right as pages move between documents', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 4), pdfFile('b.pdf', 2)])
+    const [a, b] = store.documents as [DocumentState, DocumentState]
+    await runIdle(10)
+    expect(store.renderProgress(a.id)).toEqual({ done: 4, total: 4 })
+    expect(store.renderProgress(b.id)).toEqual({ done: 2, total: 2 })
+
+    store.select(a.id)
+    await store.transferPages([2, 3], b.id)
+    // Whatever moved, the count is the pages that have a thumbnail.
+    for (const doc of [a, b]) {
+      const shown = doc.pages.filter((page) => doc.previews[page.id]).length
+      expect(store.renderProgress(doc.id)).toEqual({ done: shown, total: doc.pages.length })
+    }
+    // And the background pass fills in the rest.
+    await runIdle(10)
+    expect(store.renderProgress(b.id)).toEqual({ done: 4, total: 4 })
+  })
+
   it('lets the cards on screen go before the background chunks', async () => {
     const store = useEditorStore()
     await store.openFiles([pdfFile('a.pdf', 20)])
