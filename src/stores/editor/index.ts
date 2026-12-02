@@ -9,6 +9,7 @@ import { createPages } from './pages'
 import { createPreferences } from './preferences'
 import { createPreviews } from './previews'
 import { createSaving } from './saving'
+import { createSearch } from './search'
 import type { EditorApi } from './types'
 import { createViewer } from './viewer'
 
@@ -137,6 +138,8 @@ export const useEditorStore = defineStore('editor', () => {
   const { viewerZoom, cropping, openViewer, closeViewer, startCropping, stepViewer, renderPageImage } =
     createViewer(ctx)
   const { hasUnsavedDocuments, download, save, saveAs } = createSaving(ctx)
+  const { search, searchHits, openSearch, closeSearch, setSearch, stepSearch, pageText } =
+    createSearch(ctx)
 
   // Bound now that every function exists: sync() calls these in other areas.
   Object.assign(ctx.api, {
@@ -250,6 +253,13 @@ export const useEditorStore = defineStore('editor', () => {
     save,
     saveAs,
     hasUnsavedDocuments,
+    search,
+    searchHits,
+    openSearch,
+    closeSearch,
+    setSearch,
+    stepSearch,
+    pageText,
     requestPreview,
     renderProgress,
     viewerPageId,

@@ -41,6 +41,8 @@ export default {
     undoTitle: 'Annuler ({shortcut})',
     redo: 'Rétablir',
     redoTitle: 'Rétablir ({shortcut})',
+    search: 'Rechercher dans le texte',
+    searchTitle: 'Rechercher dans le texte du document ({shortcut})',
     insert: 'Insérer des pages',
     blankPage: 'Page blanche',
     blankPageAfterSelection: 'Insérer une page blanche après les pages sélectionnées, de la taille de la précédente',
@@ -100,6 +102,7 @@ export default {
     was: 'auparavant {n}',
     part: 'Partie {n}',
     excluded: 'exclue',
+    searchHits: '1 résultat de recherche sur cette page | {n} résultats de recherche sur cette page',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

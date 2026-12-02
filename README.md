@@ -48,6 +48,10 @@
 - Inserisce le pagine di un altro file, o una pagina bianca della misura di quella accanto.
 - Una foto diventa una pagina A4, Letter o delle sue misure, con il margine che scegli.
 
+**Testo**
+- **Cerca nel testo** (⌘F / Ctrl+F): conta le occorrenze, le evidenzia sulle miniature e nella pagina aperta; Invio e ⇧Invio (o F3 e ⇧F3) passano alla successiva e alla precedente aprendo la pagina. Maiuscole e parole intere a richiesta; accenti, legature e parole spezzate a fine riga non contano.
+- Nella pagina aperta il testo si **seleziona** col mouse e si **copia** (⌘C), come in un lettore PDF.
+
 **Strumenti**
 - **Firma**: disegnata con mouse o dito, oppure caricata da un'immagine (lo sfondo bianco diventa trasparente). Si sposta, si ridimensiona, si ruota, e si può mettere uguale su tutte le pagine.
 - **Immagine e testo** sopra le pagine. Il testo è vero, selezionabile e ricercabile nel PDF, scritto con i font standard.
@@ -91,11 +95,11 @@ Il modulo wasm viene compilato una volta sola e condiviso da tutti i worker.
 
 | Percorso | Ruolo |
 | --- | --- |
-| `src/stores/editor/` | Store Pinia, in moduli (`index.ts` li mette insieme). Tiene una copia reattiva dello stato del modello, che non è reattivo, e raggruppa per frame le richieste di miniature; `saving.ts` salva sul file aperto, con «Salva come…» o scaricando |
+| `src/stores/editor/` | Store Pinia, in moduli (`index.ts` li mette insieme). Tiene una copia reattiva dello stato del modello, che non è reattivo, e raggruppa per frame le richieste di miniature; `saving.ts` salva sul file aperto, con «Salva come…» o scaricando; `search.ts` cerca nel testo del documento attivo |
 | `src/views/EditorView.vue` | Layout, scorciatoie da tastiera, file trascinati sulla finestra o aperti con l'app installata, avviso alla chiusura |
 | `src/lib/fileAccess.ts` | File System Access API: aprire con un handle, chiedere il permesso, scrivere sul file. `src/types/file-system-access.d.ts` ne dà i tipi |
 | `src/components/ToolRail.vue`, `ToolPanel.vue` | Colonna degli strumenti a destra e il loro pannello (`SignTool`, `ImageTool`, `TextTool`, `WatermarkTool`, `PageNumbersTool`, `CropTool`, `MergeTool`, `SplitTool`, `NupTool`, `BookletTool`, `OutlineTool`, `ImagesTool`, `ProtectTool`, `PropertiesTool`, `HistoryTool`) |
-| `src/components/` | `PageGrid` (griglia e riordino; il commento in testa spiega i vincoli di prestazioni), `PageCard`, `PageViewer` (con i livelli sulla pagina: `AnnotationLayer`, `ImageLayer`, `CropLayer`), `DocumentList`, `DocumentToolbar`, `EmptyState`… |
+| `src/components/` | `PageGrid` (griglia e riordino; il commento in testa spiega i vincoli di prestazioni), `PageCard`, `PageViewer` (con i livelli sulla pagina: `SearchHighlights`, `TextSelectLayer`, `AnnotationLayer`, `ImageLayer`, `CropLayer`), `SearchBar`, `DocumentList`, `DocumentToolbar`, `EmptyState`… |
 | `src/components/TextStamp.vue` | Il testo disegnato in SVG con le stesse metriche del motore, così l'anteprima corrisponde al PDF |
 | `src/lib/` | Funzioni pure: riconoscimento dei file dai primi byte, divisione (`split.ts`), impaginazione (`imposition.ts`), date PDF, etichette della cronologia |
 | `src/assets/main.css` | Token di design per Tailwind (`@theme`). Il tema scuro ridefinisce solo le variabili su `<html data-theme="dark">` |

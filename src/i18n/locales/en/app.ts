@@ -40,6 +40,8 @@ export default {
     undoTitle: 'Undo ({shortcut})',
     redo: 'Redo',
     redoTitle: 'Redo ({shortcut})',
+    search: 'Search the text',
+    searchTitle: 'Search the document’s text ({shortcut})',
     insert: 'Insert pages',
     blankPage: 'Blank page',
     blankPageAfterSelection: 'Insert a blank page after the selected pages, the size of the one before',
@@ -95,6 +97,7 @@ export default {
     was: 'was {n}',
     part: 'Part {n}',
     excluded: 'excluded',
+    searchHits: '1 search match on this page | {n} search matches on this page',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

@@ -39,6 +39,8 @@ export default {
     undoTitle: 'Annulla ({shortcut})',
     redo: 'Ripeti',
     redoTitle: 'Ripeti ({shortcut})',
+    search: 'Cerca nel testo',
+    searchTitle: 'Cerca nel testo del documento ({shortcut})',
     insert: 'Inserisci pagine',
     blankPage: 'Pagina bianca',
     blankPageAfterSelection: 'Inserisci una pagina bianca dopo le pagine selezionate, della misura di quella prima',
@@ -94,6 +96,7 @@ export default {
     was: 'era {n}',
     part: 'Parte {n}',
     excluded: 'esclusa',
+    searchHits: '1 risultato della ricerca su questa pagina | {n} risultati della ricerca su questa pagina',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

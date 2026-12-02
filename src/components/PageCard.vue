@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { PageId, PageInfo } from 'pdfrs-editor'
+import type { CropRect, PageId, PageInfo } from 'pdfrs-editor'
 
 import AppIcon from './AppIcon.vue'
 import IconButton from './IconButton.vue'
 import ImageLayer from './ImageLayer.vue'
+import SearchHighlights from './SearchHighlights.vue'
 import TextStamp from './TextStamp.vue'
 import { useVisibility } from '@/composables/useVisibility'
 import { partColor } from '@/lib/split'
@@ -29,6 +30,8 @@ const props = defineProps<{
   splitParts: Record<PageId, number>
   /** Images drawn on each page, read here for the same reason as `previews`. */
   imagePlacements: Record<PageId, PlacementView[]>
+  /** The text search's matches by page, read here for the same reason as `previews`. */
+  searchHits: Record<PageId, CropRect[]>
   disabled?: boolean
 }>()
 
@@ -57,6 +60,8 @@ const stamps = computed(() => props.annotations[props.page.id] ?? [])
 const removedImages = computed(() =>
   (props.imagePlacements[props.page.id] ?? []).filter((placement) => placement.removed),
 )
+/** The text search's matches on this page. */
+const hits = computed(() => props.searchHits[props.page.id] ?? [])
 /** undefined: not splitting; 0: left out of every part; n: part n. */
 const part = computed(() => props.splitParts[props.page.id])
 const tint = computed(() =>
@@ -130,6 +135,7 @@ const inlineLabel = computed(() =>
           draggable="false"
         />
         <ImageLayer v-if="removedImages.length" :placements="removedImages" />
+        <SearchHighlights v-if="hits.length" :rects="hits" />
         <template v-for="stamp in stamps" :key="stamp.id">
           <!-- Text: its box takes the laid out text's proportions (or the stretched height). -->
           <div
@@ -270,6 +276,16 @@ const inlineLabel = computed(() =>
         {{ t('app.card.part', { n: part }) }}
       </span>
       <span v-else-if="part === 0" class="font-semibold">{{ t('app.card.excluded') }}</span>
+      <!-- Found by the text search: how many boxes it lights up here. -->
+      <span
+        v-if="hits.length"
+        class="flex items-center gap-0.5 rounded-full bg-[#ffd400]/45 px-1.5 font-semibold text-fg"
+        :title="t('app.card.searchHits', hits.length)"
+        data-search-count
+      >
+        <AppIcon name="search" :size="11" />
+        {{ hits.length }}
+      </span>
       <button
         v-if="page.pendingRotation"
         type="button"

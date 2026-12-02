@@ -41,6 +41,8 @@ export default {
     undoTitle: 'Deshacer ({shortcut})',
     redo: 'Rehacer',
     redoTitle: 'Rehacer ({shortcut})',
+    search: 'Buscar en el texto',
+    searchTitle: 'Buscar en el texto del documento ({shortcut})',
     insert: 'Insertar páginas',
     blankPage: 'Página en blanco',
     blankPageAfterSelection: 'Insertar una página en blanco después de las seleccionadas, del tamaño de la anterior',
@@ -97,6 +99,7 @@ export default {
     was: 'era la {n}',
     part: 'Parte {n}',
     excluded: 'excluida',
+    searchHits: '1 resultado de la búsqueda en esta página | {n} resultados de la búsqueda en esta página',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

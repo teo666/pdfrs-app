@@ -16,6 +16,7 @@ import type {
   PdfImagePlacement,
   PdfMetadata,
   PdfPermissions,
+  SearchMatch,
   TextContent,
 } from 'pdfrs-editor'
 import type { BookletOptions, NUpOptions } from 'pdfrs-editor/operations'
@@ -207,6 +208,28 @@ export interface ImageItem extends PdfImageInfo {
 /** One place an image is drawn, and whether it's waiting to be removed. */
 export interface PlacementView extends PdfImagePlacement {
   removed: boolean
+}
+
+/**
+ * The text search of the active document (⌘F): what's looked for, how,
+ * and what was found.
+ */
+export interface SearchState {
+  /** The search bar is shown. */
+  open: boolean
+  query: string
+  /** Upper and lower case differ. */
+  caseSensitive: boolean
+  /** Only whole words. */
+  wholeWord: boolean
+  /** The matches in the active document, pages in the order shown. */
+  matches: SearchMatch[]
+  /** The match shown (an index into `matches`), -1 before one is picked. */
+  current: number
+  /** While looking: the pages read so far, of all of them. */
+  progress: { done: number; total: number } | null
+  /** Goes up to ask the search field to take the focus. */
+  focusRequest: number
 }
 
 /** How a click extends the selection: only this page, toggle it, or everything from the last clicked page to it. */

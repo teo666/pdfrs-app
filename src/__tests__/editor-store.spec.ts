@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const imageOptions: unknown[] = []
 /** The options of every merge. */
 const mergeOptions: unknown[] = []
+/** Every text search: the query and the options. */
+const searches: { query: string; options: Record<string, unknown> }[] = []
 /** What every cropToContent was asked: the pages and the options. */
 const contentCrops: { pages: number[]; options: unknown }[] = []
 
@@ -416,6 +418,43 @@ vi.mock('pdfrs-editor', () => {
       this.bytes = new Uint8Array([this.bytes[0] ?? 0, 77])
       this.meta.crops = { ...this.meta.crops }
       for (const page of pages) this.meta.crops[page] = rect
+    }
+    /** Each page reads "Pagina N", and page 2 "Contratto di locazione" besides. */
+    textOf(page: number) {
+      return page === 2 ? `Pagina ${page} Contratto di locazione` : `Pagina ${page}`
+    }
+    async getPageText(page: number) {
+      const text = this.textOf(page)
+      return { text, glyphs: [], glyphOf: [...text].map(() => -1) }
+    }
+    async searchText(
+      query: string,
+      options: {
+        caseSensitive?: boolean
+        signal?: AbortSignal
+        onPage?: (done: number, total: number) => void
+      },
+    ) {
+      searches.push({ query, options })
+      const fold = (text: string) => (options.caseSensitive ? text : text.toLowerCase())
+      const matches = []
+      for (const [index, { id }] of this.pageList.entries()) {
+        options.signal?.throwIfAborted()
+        const text = this.textOf(id)
+        let at = fold(text).indexOf(fold(query))
+        while (at !== -1) {
+          matches.push({
+            page: id,
+            rects: [{ x: at / 40, y: 0.1, width: query.length / 40, height: 0.02 }],
+            before: text.slice(0, at),
+            match: text.slice(at, at + query.length),
+            after: text.slice(at + query.length),
+          })
+          at = fold(text).indexOf(fold(query), at + 1)
+        }
+        options.onPage?.(index + 1, this.pageList.length)
+      }
+      return matches
     }
     /** Pages 1 and 2 have margins to take away; the others are full. */
     async cropToContent(pages: number[], options: unknown) {
@@ -1873,5 +1912,75 @@ describe('cropping', () => {
     await store.loadPageBoxes(doc.id)
     await store.resetCrop()
     expect(store.notice?.message).toBe('2 pagine di nuovo intere')
+  })
+})
+
+describe('text search', () => {
+  /** Waits for the search the store runs after a pause in typing. */
+  const settled = async (store: ReturnType<typeof useEditorStore>) => {
+    await vi.waitFor(() => expect(store.search.progress).toBeNull(), { timeout: 2000 })
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await vi.waitFor(() => expect(store.search.progress).toBeNull())
+  }
+
+  it('finds the text, highlights it per page and steps through it in the viewer', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 4)])
+    searches.length = 0
+
+    store.openSearch()
+    expect(store.search.open).toBe(true)
+    store.setSearch({ query: 'pagina' })
+    await settled(store)
+    expect(store.search.matches.map((m) => m.page)).toEqual([1, 2, 3, 4])
+    expect(store.search.current).toBe(-1)
+    expect(Object.keys(store.searchHits)).toEqual(['1', '2', '3', '4'])
+    expect(searches).toHaveLength(1) // typing waits for a pause
+
+    // Each step opens the viewer on the match's page, round the end.
+    store.stepSearch(1)
+    expect([store.search.current, store.viewerPageId]).toEqual([0, 1])
+    store.stepSearch(-1)
+    expect([store.search.current, store.viewerPageId]).toEqual([3, 4])
+    store.stepSearch(1)
+    expect(store.search.current).toBe(0)
+
+    // The first step after a new search starts from the page on show.
+    store.openViewer(3)
+    store.setSearch({ caseSensitive: true })
+    await settled(store)
+    expect(store.search.matches).toHaveLength(0) // "pagina" is "Pagina" in the text
+    expect(searches[searches.length - 1]?.options).toMatchObject({ caseSensitive: true })
+    store.setSearch({ query: 'Pagina' })
+    await settled(store)
+    store.stepSearch(1)
+    expect(store.viewerPageId).toBe(3)
+  })
+
+  it('looks again when the document changes or another one is picked; closing clears it', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 3), pdfFile('b.pdf', 2)])
+    store.openSearch()
+    store.setSearch({ query: 'locazione' })
+    await settled(store)
+    expect(store.search.matches).toMatchObject([{ page: 2, match: 'locazione' }])
+    store.stepSearch(1)
+
+    searches.length = 0
+    await store.addWatermark({ text: 'BOZZA' } as never)
+    await settled(store)
+    expect(searches).toHaveLength(1)
+    // Still on the match it was showing.
+    expect(store.search.current).toBe(0)
+
+    store.select(store.documents[1]!.id)
+    await settled(store)
+    expect(searches).toHaveLength(2)
+    expect(store.search.current).toBe(-1)
+
+    store.closeSearch()
+    expect(store.search.matches).toEqual([])
+    expect(store.searchHits).toEqual({})
+    expect(store.search.query).toBe('locazione') // kept for next time
   })
 })
