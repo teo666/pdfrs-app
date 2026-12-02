@@ -527,6 +527,48 @@ test('draws a signature, places and moves it on a page, then writes it into the 
   expect(pdf).toMatch(/\/SMask/) // transparent around the ink
 })
 
+test('a signature at the top of the page has its knob below it, and still turns', async ({ page }) => {
+  await page.goto('/')
+  await openFiles(page, 'four_pages.pdf')
+  await expectAllThumbnails(page, 4)
+
+  await cards(page).nth(0).getByRole('button', { name: /a grandezza reale/ }).click()
+  const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
+  const sheet = viewer.locator('canvas[data-full="true"]')
+  await expect(sheet).toBeVisible()
+  await viewer.getByRole('button', { name: 'Firma', exact: true }).click()
+  await drawSignature(page, viewer)
+
+  // In the middle of the page the knob is above the signature.
+  const stamp = viewer.locator('[data-annotation]')
+  const knob = viewer.getByRole('slider', { name: 'Ruota' })
+  await expect(knob).toHaveAttribute('data-knob', 'above')
+
+  // Dragged to the very top of the page: above it, the viewer's bars would
+  // cover the knob, so it goes below.
+  const before = (await stamp.boundingBox())!
+  const top = (await sheet.boundingBox())!.y
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(before.x + before.width / 2, top + before.height / 2 - 40, { steps: 8 })
+  await page.mouse.up()
+  await expect(knob).toHaveAttribute('data-knob', 'below')
+  const frame = (await stamp.boundingBox())!
+  const start = (await knob.boundingBox())!
+  expect(start.y).toBeGreaterThan(frame.y + frame.height)
+
+  // Turned from below: a quarter turn clockwise snaps to 90°, as from above.
+  const centre = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height - 6)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i++) {
+    const angle = (i / 10) * (Math.PI / 2) - 0.04 // ends at 88°: snapped to 90°
+    await page.mouse.move(centre.x - Math.sin(angle) * 90, centre.y + Math.cos(angle) * 90)
+  }
+  await page.mouse.up()
+  await expect(knob).toHaveAttribute('aria-valuenow', '90')
+})
+
 test('puts a signature on every page and moves just one copy on its own', async ({ page }) => {
   await page.goto('/')
   await openFiles(page, 'four_pages.pdf')

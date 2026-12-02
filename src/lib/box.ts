@@ -141,3 +141,26 @@ export function normalize(degrees: number) {
   const turned = ((degrees % 360) + 360) % 360
   return turned > 180 ? turned - 360 : turned
 }
+
+/** Where a box's turning knob goes, see knobPlacement. */
+export type KnobPlacement = 'above' | 'inside' | 'below'
+
+/**
+ * Where the turning knob of a box goes, from where the box is on the page
+ * (fractions): above it, as a rule; inside a box taller than half the page,
+ * near its top; below a box at the top of the page. The viewer's own bars
+ * would cover a knob above the page. The same rule for signatures, images
+ * and text (AnnotationLayer) and for the PDF's own images (ImageLayer).
+ */
+export function knobPlacement(box: { y: number; height: number }): KnobPlacement {
+  return box.height > 0.5 ? 'inside' : box.y < 0.12 ? 'below' : 'above'
+}
+
+/**
+ * What to add to the angle from the box's centre to the pointer to get the
+ * box's angle: a knob above the centre (above or inside) is a quarter turn
+ * one way, one below it the other.
+ */
+export function knobAngleOffset(at: KnobPlacement): number {
+  return at === 'below' ? -90 : 90
+}

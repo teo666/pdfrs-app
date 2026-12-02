@@ -5,7 +5,7 @@ import type { AnnotationId } from 'pdfrs-editor'
 
 import AppIcon from './AppIcon.vue'
 import TextStamp from './TextStamp.vue'
-import { normalize, resizeBox, snapAngle, unrotate } from '@/lib/box'
+import { knobAngleOffset, knobPlacement, normalize, resizeBox, snapAngle, unrotate } from '@/lib/box'
 import type { AnnotationBox, AnnotationView } from '@/stores/editor'
 
 const props = defineProps<{
@@ -50,6 +50,16 @@ function heightOf(annotation: AnnotationView, box: AnnotationBox) {
 }
 
 /**
+ * Where an annotation's turning knob goes: above it, inside a tall one, below
+ * one at the top of the page - where the viewer's bars would cover it (see
+ * knobPlacement in lib/box.ts, the same rule as the PDF's own images).
+ */
+function knobAt(annotation: AnnotationView) {
+  const box = boxOf(annotation)
+  return knobPlacement({ y: box.y, height: heightOf(annotation, box) })
+}
+
+/**
  * A pointer movement on screen, in fractions along the page's own
  * (unrotated) axes: the layer is turned by `rotation`, so the delta is
  * turned back.
@@ -86,6 +96,8 @@ function startDrag(event: PointerEvent, annotation: AnnotationView, mode: DragMo
   // Turning happens about the box's centre, which stays put on screen.
   const frame = (target.closest('[data-annotation]') as HTMLElement).getBoundingClientRect()
   const centre = { x: frame.left + frame.width / 2, y: frame.top + frame.height / 2 }
+  // Where the knob was when the turn began: it stays the reference while the box turns.
+  const knobFrom = knobAt(annotation)
   let moved = false
 
   const onMove = (move: PointerEvent) => {
@@ -120,11 +132,13 @@ function startDrag(event: PointerEvent, annotation: AnnotationView, mode: DragMo
       // that way (no explicit height); a stretched one keeps its stretch.
       box.height = mode === 'resize' && start.box.height === null ? null : next.height
     } else {
-      // The handle sits above the box: the angle from the centre to the
-      // pointer, plus a quarter turn, is the box's angle on screen - minus
-      // the page's own pending rotation, which the box already inherits.
+      // The handle sits above the box's centre (or below, see knobAt): the
+      // angle from the centre to the pointer, plus (or minus) a quarter turn,
+      // is the box's angle on screen - minus the page's own pending
+      // rotation, which the box already inherits.
       const angle =
-        (Math.atan2(move.clientY - centre.y, move.clientX - centre.x) * 180) / Math.PI + 90
+        (Math.atan2(move.clientY - centre.y, move.clientX - centre.x) * 180) / Math.PI +
+        knobAngleOffset(knobFrom)
       box.rotation = normalize(snapAngle(normalize(angle - props.rotation), move.shiftKey))
     }
     draft.value = { id: annotation.id, ...box }
@@ -196,9 +210,18 @@ function startDrag(event: PointerEvent, annotation: AnnotationView, mode: DragMo
         >
           <AppIcon name="close" :size="14" />
         </button>
-        <!-- Turn: a knob on a stem above the box. Double-click straightens it. -->
+        <!-- Turn: a knob on a stem, above the box where it can be (see knobAt).
+             Double-click straightens it. -->
         <div
-          class="absolute -top-7 left-1/2 flex -translate-x-1/2 cursor-grab flex-col items-center active:cursor-grabbing"
+          class="absolute left-1/2 flex -translate-x-1/2 cursor-grab items-center active:cursor-grabbing"
+          :class="
+            {
+              above: '-top-7 flex-col',
+              inside: 'top-[15%] flex-col',
+              below: '-bottom-10 flex-col-reverse',
+            }[knobAt(annotation)]
+          "
+          :data-knob="knobAt(annotation)"
           role="slider"
           :aria-label="t('viewer.annotationLayer.rotate')"
           :aria-valuenow="boxOf(annotation).rotation"
@@ -214,7 +237,14 @@ function startDrag(event: PointerEvent, annotation: AnnotationView, mode: DragMo
         </div>
         <span
           v-if="draft?.id === annotation.id && draft.rotation !== annotation.rotation"
-          class="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 rounded bg-black/75 px-1.5 py-0.5 text-xs font-semibold text-white"
+          class="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/75 px-1.5 py-0.5 text-xs font-semibold text-white"
+          :class="
+            {
+              above: '-top-14',
+              inside: 'top-[calc(15%+2.5rem)]',
+              below: '-bottom-16',
+            }[knobAt(annotation)]
+          "
         >
           {{ draft.rotation }}°
         </span>
