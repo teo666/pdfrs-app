@@ -1,44 +1,26 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, ref, shallowRef } from 'vue'
+import { computed, ref } from 'vue'
 import {
   WrongPasswordError,
-  layoutText,
-  type AnnotationId,
-  type TextContent,
   type CompressionLevel,
   type DocumentId,
-  type ImageBox,
-  type ImageAsset,
-  type MetadataPatch,
   type ProtectOptions,
-  type WatermarkOptions,
-  type PageLabelsOptions,
-  type ImageWatermarkOptions,
   type PageId,
-  type PdfDocument,
 } from 'pdfrs-editor'
-import { booklet_pdf, is_password_protected, nup_pdf } from 'pdfrs-editor/operations'
+import { booklet_pdf, nup_pdf } from 'pdfrs-editor/operations'
 
-import { i18n, t } from '@/i18n'
-import { detectKind, downloadBytes, readFile } from '@/lib/files'
+import { t } from '@/i18n'
 import { formatBytes } from '@/lib/format'
-import { replacementBytes } from '@/lib/images'
 
+import { createAnnotations } from './annotations'
 import { createCore } from './core'
-import { createPreferences, perSheet, POINTS_PER_MM, type ImagePage } from './preferences'
+import { createDocumentData } from './documentData'
+import { createPages } from './pages'
+import { createPreferences, perSheet } from './preferences'
 import { createPreviews } from './previews'
 import type {
-  AnnotationBox,
-  AnnotationView,
-  DocumentInternals,
-  DocumentState,
   EditorApi,
   Imposition,
-  PendingPlacement,
-  PhotoPage,
-  PlacementView,
-  SelectMode,
-  Signature,
   ToolId,
   ViewerZoom,
 } from './types'
@@ -48,7 +30,7 @@ export { PHOTO_MARGINS_MM, THUMB_SIZE, perSheet, previewScaleFor, type ImagePage
 
 export const useEditorStore = defineStore('editor', () => {
   const prefs = createPreferences()
-  const { imagePage, imageMargin, imagePageOptions, thumbSize, previewScale } = prefs
+  const { imagePage, imageMargin, thumbSize, previewScale } = prefs
   const { ctx, dismissNotice, openFiles, rename, close, commit, download, dismissError } = createCore(prefs)
   const {
     editor,
@@ -69,411 +51,81 @@ export const useEditorStore = defineStore('editor', () => {
     sync,
     register,
     select,
-    edit,
     runBusy,
   } = ctx
   const previews = createPreviews(ctx)
   const { requestPreview, renderProgress } = previews
-
-  /** The session's signatures and images. Not persisted anywhere: they're personal data. */
-  const library = shallowRef<Signature[]>([])
-  const signatures = computed(() => library.value.filter((item) => item.kind === 'signature'))
-  const images = computed(() => library.value.filter((item) => item.kind === 'image'))
-  let nextSignatureId = 1
-
-  /**
-   * A signature waiting to be placed: set by the Firma tool, which opens
-   * the viewer on the page; the viewer places it as soon as the page shows.
-   */
-  const pendingPlacement = ref<PendingPlacement | null>(null)
+  const {
+    library,
+    signatures,
+    images,
+    pendingPlacement,
+    syncAnnotations,
+    addSignature,
+    addImage,
+    removeSignature,
+    placeSignature,
+    updateAnnotation,
+    removeAnnotation,
+    setOnAllPages,
+    linkedCopies,
+    placeSignatureFromPanel,
+    placeTextFromPanel,
+    takePendingPlacement,
+    placeText,
+    updateText,
+  } = createAnnotations(ctx)
+  const {
+    refreshOutline,
+    refreshPermissions,
+    refreshImages,
+    refreshMetadata,
+    loadOutline,
+    editOutline,
+    setOutlineOpen,
+    loadPermissions,
+    dropRestrictions,
+    loadImages,
+    removeImages,
+    restoreImages,
+    moveImage,
+    replaceImage,
+    downloadImage,
+    imageThumbnail,
+    focusedImage,
+    focusImage,
+    loadMetadata,
+    setMetadata,
+  } = createDocumentData(ctx)
+  const {
+    revealedPage,
+    revealPage,
+    syncPhotoPages,
+    setPhotoPage,
+    rotate,
+    resetRotation,
+    move,
+    movePages,
+    undo,
+    redo,
+    goToHistory,
+    toggleDelete,
+    insertBlankPage,
+    addWatermark,
+    addImageWatermark,
+    addPageLabels,
+    insertFiles,
+    selectedPages,
+    selectPage,
+    selectAll,
+    clearSelection,
+    rotateSelected,
+    resetRotationSelected,
+    toggleDeleteSelected,
+  } = createPages(ctx)
 
   /** "actual" is 100% (one PDF point per CSS pixel); "fit" scales the page to the window. Kept across openings. */
   const viewerZoom = ref<ViewerZoom>('actual')
-
-  // --- Outline ------------------------------------------------------------------
-
-  async function refreshOutline(id: DocumentId) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner || state.locked) return
-    try {
-      const outline = await inner.doc.getOutline()
-      if (JSON.stringify(outline) !== JSON.stringify(state.outline)) state.outline = outline
-    } catch (err) {
-      report(err)
-    }
-  }
-
-  /** Makes the restrictions of a document's file available (`permissions`), reading them the first time. */
-  async function loadPermissions(id: DocumentId) {
-    if (stateOf(id)?.permissions === undefined) await refreshPermissions(id)
-  }
-
-  async function refreshPermissions(id: DocumentId) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner) return
-    try {
-      const restrictions = await inner.doc.getRestrictions()
-      state.permissions = restrictions?.permissions ?? null
-      state.restrictionsKept = restrictions?.kept ?? false
-    } catch (err) {
-      report(err)
-    }
-  }
-
-  /** The active document lets its restrictions go: from the next Applica modifiche or download, written without them. Undoable. */
-  const dropRestrictions = () => runBusy((doc) => doc.dropRestrictions())
-
-  /**
-   * Edits the active document's outline (see `PdfDocument.addOutlineEntry`
-   * and the others): one undoable pending step, like the page edits.
-   * Resolves to what the edit returns.
-   */
-  async function editOutline<T>(fn: (doc: PdfDocument) => Promise<T>): Promise<T | undefined> {
-    const id = activeId.value
-    let result: T | undefined
-    await runBusy(async (doc) => {
-      result = await fn(doc)
-    })
-    // Read again now, so the caller finds the outline as edited.
-    if (id !== null) await refreshOutline(id)
-    return result
-  }
-
-  /** Opens or closes an outline branch: kept, and written with the next Applica modifiche, but not an edit of its own. */
-  async function setOutlineOpen(index: number, open: boolean) {
-    const state = active.value
-    const inner = state ? internals.get(state.id) : undefined
-    if (!state || !inner) return
-    try {
-      await inner.doc.setOutlineOpen(index, open)
-    } catch (err) {
-      report(err)
-    }
-    await refreshOutline(state.id)
-  }
-
-  /** Makes a document's outline available (`outline`), reading it the first time. */
-  async function loadOutline(id: DocumentId) {
-    if (stateOf(id)?.outline === null) await refreshOutline(id)
-  }
-
-  /** A page the grid should bring into view (and it's selected): set by `revealPage`, cleared by the grid. */
-  const revealedPage = ref<PageId | null>(null)
-
-  /**
-   * Selects a page of the active document and has the grid scroll to it.
-   * `mode` as for a click on a card: only it, toggled (⌘/Ctrl), or the
-   * range from the last page picked (Shift).
-   */
-  function revealPage(page: PageId, mode: SelectMode = 'only') {
-    if (!active.value?.pages.some((p) => p.id === page)) return
-    selectPage(page, mode)
-    revealedPage.value = page
-  }
-
-  function syncPhotoPages(state: DocumentState, inner: DocumentInternals) {
-    const photos = inner.doc.photoPages()
-    const current = state.photoPages
-    for (const key of Object.keys(current)) {
-      if (!photos.has(Number(key))) delete current[Number(key)]
-    }
-    for (const [page, options] of photos) {
-      const view: PhotoPage = {
-        page: (options.pageSize ?? 'native') as ImagePage,
-        marginMm: Math.round((options.margin ?? 0) / POINTS_PER_MM),
-      }
-      const old = current[page]
-      if (old?.page !== view.page || old.marginMm !== view.marginMm) current[page] = view
-    }
-  }
-
-  /**
-   * Puts a photo page of the active document on another page (A4, Letter,
-   * the photo's own size) or margin - whatever `change` says, the rest as
-   * it is: made again from its JPEG, in the same place, with its pending
-   * edits. One undo step. The page gets a new id; the viewer and the
-   * selection follow it.
-   */
-  const setPhotoPage = (page: PageId, change: Partial<PhotoPage>) =>
-    runBusy(async (doc, state) => {
-      const now = state.photoPages[page]
-      if (!now) return
-      const next = { ...now, ...change }
-      const replacement = await doc.setPhotoPage(page, imagePageOptions(next.page, next.marginMm))
-      if (replacement === page) return
-      if (viewerPageId.value === page) viewerPageId.value = replacement
-      if (state.selection.delete(page)) state.selection.add(replacement)
-    })
-
-  // --- Images already in the document ---------------------------------------
-
-  /** Reads where the document's images are and which are waiting to be removed. */
-  async function refreshImages(id: DocumentId) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner || state.locked) return
-    try {
-      const { images, placements } = await inner.doc.getImages()
-      const removed = inner.doc.pendingImageRemovals()
-      const byPage = new Map<PageId, PlacementView[]>()
-      for (const placement of placements) {
-        const view = { ...placement, removed: removed.has(placement.id) }
-        byPage.set(placement.page, [...(byPage.get(placement.page) ?? []), view])
-      }
-      state.images = images.map((image) => {
-        const own = placements.filter((p) => p.image === image.key)
-        return {
-          ...image,
-          pages: [...new Set(own.map((p) => p.page))].sort((a, b) => a - b),
-          placements: [...new Set(own.map((p) => p.id))],
-          removed: own.length > 0 && own.every((p) => removed.has(p.id)),
-        }
-      })
-      const current = state.imagePlacements
-      for (const key of Object.keys(current)) {
-        if (!byPage.has(Number(key))) delete current[Number(key)]
-      }
-      for (const [page, views] of byPage) {
-        if (JSON.stringify(current[page]) !== JSON.stringify(views)) current[page] = views
-      }
-    } catch (err) {
-      report(err)
-    }
-  }
-
-  /** Makes a document's images available (`images`, `imagePlacements`), finding them the first time. */
-  async function loadImages(id: DocumentId) {
-    if (stateOf(id)?.images === null) await refreshImages(id)
-  }
-
-  /** Takes these image draws away from the active document: a pending edit, one undo step. */
-  const removeImages = (ids: string[]) => edit((doc) => doc.removeImages(ids))
-  /** Puts back image draws taken away and not applied yet. */
-  const restoreImages = (ids: string[]) => edit((doc) => doc.restoreImages(ids))
-
-  /**
-   * Moves and resizes an image already in the active document: the draw
-   * `placement` to `box` (fractions of the page shown). Applied at once,
-   * one undo step; the placement keeps its id.
-   */
-  const moveImage = (placement: string, box: ImageBox, rotation = 0) =>
-    runBusy((doc) => doc.moveImage(placement, box, rotation))
-
-  /**
-   * Puts the picture `file` in the place of the active document's image
-   * `key`, wherever it's drawn; one of other proportions fits inside the old
-   * box. Applied at once, one undo step.
-   */
-  const replaceImage = (key: string, file: File) =>
-    runBusy(async (doc) => {
-      const pages = imageOf(key)?.pages.length ?? 1
-      await doc.replaceImage(key, await replacementBytes(file))
-      notify(t('store.notices.imageReplaced', pages))
-    })
-
-  /** The active document's image, by key. */
-  const imageOf = (key: string) => active.value?.images?.find((image) => image.key === key)
-
-  /** Downloads an image of the active document as a file: the JPEG as stored, or a PNG. */
-  async function downloadImage(key: string) {
-    const state = active.value
-    const inner = state ? internals.get(state.id) : undefined
-    if (!state || !inner) return
-    try {
-      const image = await inner.doc.extractImage(key)
-      const number = (state.images?.findIndex((item) => item.key === key) ?? 0) + 1
-      const extension = image.mime === 'image/jpeg' ? 'jpg' : 'png'
-      const base = state.name.replace(/\.(pdf|jpe?g)$/i, '')
-      downloadBytes(image.bytes, t('store.names.image', { base, n: number, extension }), image.mime)
-    } catch (err) {
-      report(err)
-    }
-  }
-
-  /** Longest side of the images' thumbnails, in pixels. */
-  const THUMBNAIL_SIZE = 192
-
-  /** A small picture of one of the active document's images, made once. */
-  function imageThumbnail(key: string): Promise<string> {
-    const state = active.value
-    const inner = state ? internals.get(state.id) : undefined
-    if (!inner) return Promise.reject(new Error(t('store.errors.noDocument')))
-    let url = inner.thumbnails.get(key)
-    if (!url) {
-      url = inner.doc.extractImage(key, THUMBNAIL_SIZE).then((image) => {
-        const made = URL.createObjectURL(
-          new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mime }),
-        )
-        inner.urls.add(made)
-        return made
-      })
-      // A failed one is tried again next time.
-      url.catch(() => inner.thumbnails.delete(key))
-      inner.thumbnails.set(key, url)
-    }
-    return url
-  }
-
-  /** An image the viewer should show selected when it opens on its page. */
-  const focusedImage = ref<string | null>(null)
-
-  /** Opens the viewer on the first page drawing the image, with the image selected. */
-  function focusImage(key: string) {
-    const page = imageOf(key)?.pages[0]
-    if (page === undefined) return
-    focusedImage.value = key
-    openViewer(page)
-  }
-
-  /** Reads the document's properties as they'd be written (pending edits included). */
-  async function refreshMetadata(id: DocumentId) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner || state.locked) return
-    try {
-      const metadata = await inner.doc.getMetadata()
-      state.metadata = metadata
-      state.pendingMetadata = [...inner.doc.pendingMetadataFields()]
-    } catch (err) {
-      report(err)
-    }
-  }
-
-  /** Makes a document's properties available (`metadata`), reading them the first time. */
-  async function loadMetadata(id: DocumentId) {
-    if (stateOf(id)?.metadata === null) await refreshMetadata(id)
-  }
-
-  /**
-   * Edits the active document's properties: a string sets a field, null
-   * removes it, a field left out stays as it is. A pending edit like the
-   * others - one undoable step, written by Applica modifiche or Scarica.
-   */
-  async function setMetadata(patch: MetadataPatch) {
-    const id = activeId.value
-    if (id === null) return
-    await runBusy((doc) => doc.setMetadata(patch))
-    await refreshMetadata(id)
-  }
-
-  function syncAnnotations(state: DocumentState, inner: DocumentInternals) {
-    const byPage = new Map<PageId, AnnotationView[]>()
-    for (const annotation of inner.doc.annotations()) {
-      let view: AnnotationView
-      if (annotation.text) {
-        const layout = layoutText(annotation.text.text, annotation.text)
-        view = { ...annotation, url: '', aspect: layout.height / layout.width, kind: 'text' }
-      } else {
-        const signature =
-          annotation.asset === null ? undefined : inner.signatureByAsset.get(annotation.asset)
-        view = {
-          ...annotation,
-          url: signature?.url ?? '',
-          aspect: signature?.aspect ?? 1,
-          kind: signature?.kind ?? 'signature',
-        }
-      }
-      byPage.set(annotation.page, [...(byPage.get(annotation.page) ?? []), view])
-    }
-    const current = state.annotations
-    for (const key of Object.keys(current)) {
-      if (!byPage.has(Number(key))) delete current[Number(key)]
-    }
-    for (const [page, views] of byPage) {
-      if (JSON.stringify(current[page]) !== JSON.stringify(views)) current[page] = views
-    }
-  }
-
-  const rotate = (page: PageId, degrees: number) => edit((doc) => doc.rotatePage(page, degrees))
-  /** Drops the page's pending rotation: back to how it is in the file. */
-  const resetRotation = (page: PageId) => edit((doc) => doc.resetRotation(page))
-  const move = (page: PageId, toIndex: number) => edit((doc) => doc.movePage(page, toIndex))
-  /** Moves pages as one block; `toIndex` counts the other pages only (see `PdfDocument.movePages`). */
-  const movePages = (pages: PageId[], toIndex: number) =>
-    edit((doc) => doc.movePages(pages, toIndex))
-  const undo = () => edit((doc) => doc.undo())
-  const redo = () => edit((doc) => doc.redo())
-  /** Goes back (or forward) to any step of the active document's history in one go. */
-  const goToHistory = (index: number) => edit((doc) => doc.goToHistoryIndex(index))
-
-  function toggleDelete(page: PageId) {
-    edit((doc) => {
-      const info = doc.pages().find((p) => p.id === page)
-      if (info?.markedForDeletion) doc.restorePage(page)
-      else doc.deletePage(page)
-    })
-  }
-
-  // --- Signatures ------------------------------------------------------------
-
-  function addToLibrary(kind: Signature['kind'], image: ImageAsset, url: string, name: string) {
-    const item: Signature = markRaw({
-      id: nextSignatureId++,
-      kind,
-      name,
-      url,
-      aspect: image.height / image.width,
-      image,
-    })
-    library.value = [...library.value, item]
-    return item
-  }
-
-  const addSignature = (image: ImageAsset, url: string, name: string) =>
-    addToLibrary('signature', image, url, name)
-  const addImage = (image: ImageAsset, url: string, name: string) =>
-    addToLibrary('image', image, url, name)
-
-  /** Takes a signature or image out of the library; copies already placed on pages stay. */
-  function removeSignature(id: number) {
-    library.value = library.value.filter((item) => item.id !== id)
-  }
-
-  /** Places a library signature on a page of the active document; returns the new annotation's id. */
-  function placeSignature(
-    page: PageId,
-    signatureId: number,
-    box: Pick<AnnotationBox, 'x' | 'y' | 'width'> & { rotation?: number; height?: number | null },
-  ): AnnotationId | null {
-    const signature = library.value.find((s) => s.id === signatureId)
-    const state = active.value
-    const inner = state ? internals.get(state.id) : undefined
-    if (!signature || !inner) return null
-    let id: AnnotationId | null = null
-    edit((doc) => {
-      let asset = inner.assetBySignature.get(signature.id)
-      if (asset === undefined) {
-        asset = doc.addAsset(signature.image, signature.kind === 'image' ? 'immagine' : 'firma')
-        inner.assetBySignature.set(signature.id, asset)
-        inner.signatureByAsset.set(asset, signature)
-      }
-      id = doc.addAnnotation({ page, asset, ...box })
-    })
-    return id
-  }
-
-  const updateAnnotation = (id: AnnotationId, box: Partial<AnnotationBox>) =>
-    edit((doc) => doc.updateAnnotation(id, box))
-  const removeAnnotation = (id: AnnotationId) => edit((doc) => doc.removeAnnotation(id))
-
-  /**
-   * "Uguale su tutte le pagine": on, the signature is copied to every page
-   * and the copies are edited together; off on one page, that copy is
-   * edited on its own there while the others stay linked.
-   */
-  function setOnAllPages(id: AnnotationId, on: boolean) {
-    edit((doc) => (on ? doc.applyAnnotationToAllPages(id) : doc.detachAnnotation(id)))
-  }
-
-  /** How many linked copies a group has in the active document. */
-  function linkedCopies(group: number | null): number {
-    if (group === null || !active.value) return 0
-    return Object.values(active.value.annotations)
-      .flat()
-      .filter((a) => a.group === group && a.linked).length
-  }
 
   // --- Between documents ----------------------------------------------------
 
@@ -493,50 +145,6 @@ export const useEditorStore = defineStore('editor', () => {
     const at = Math.max(0, Math.min(toIndex, rest.length))
     mergePicks.value = [...rest.slice(0, at), id, ...rest.slice(at)]
   }
-
-  /**
-   * Starts placing a library signature: opens the viewer on the first
-   * selected page (or the first page), where it's put and can be dragged.
-   */
-  function placeSignatureFromPanel(signatureId: number) {
-    const state = active.value
-    if (!state || state.pages.length === 0) return
-    const target = state.pages.find((p) => state.selection.has(p.id)) ?? state.pages[0]!
-    pendingPlacement.value = { kind: 'library', id: signatureId }
-    viewerPageId.value = target.id
-  }
-
-  /** Like placeSignatureFromPanel, for text: `sizePt` is the font size it should come out at. */
-  function placeTextFromPanel(content: TextContent, sizePt: number) {
-    const state = active.value
-    if (!state || state.pages.length === 0) return
-    const target = state.pages.find((p) => state.selection.has(p.id)) ?? state.pages[0]!
-    pendingPlacement.value = { kind: 'text', content: { ...content }, sizePt }
-    viewerPageId.value = target.id
-  }
-
-  function takePendingPlacement(): PendingPlacement | null {
-    const placement = pendingPlacement.value
-    pendingPlacement.value = null
-    return placement
-  }
-
-  /** Places text on a page of the active document; returns the new annotation's id. */
-  function placeText(
-    page: PageId,
-    content: TextContent,
-    box: Pick<AnnotationBox, 'x' | 'y' | 'width'>,
-  ): AnnotationId | null {
-    let id: AnnotationId | null = null
-    edit((doc) => {
-      id = doc.addTextAnnotation({ page, text: content, ...box })
-    })
-    return id
-  }
-
-  /** Changes a text annotation's text or style (and its box, so the font size can stay the same). */
-  const updateText = (id: AnnotationId, content: TextContent, box: Partial<AnnotationBox> = {}) =>
-    edit((doc) => doc.updateAnnotation(id, { ...box, text: { ...content } }))
 
   function toggleMergePick(id: DocumentId) {
     // A locked document has no pages to give: unlock it first.
@@ -575,90 +183,6 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
-  /** Where an insertion goes: after the last selected page, or at the end. */
-  function insertionIndex(state: DocumentState): number {
-    const selected = selectedPages()
-    return selected.length > 0
-      ? state.pages.findIndex((p) => p.id === selected[selected.length - 1]) + 1
-      : state.pages.length
-  }
-
-  /**
-   * An empty page, the size of the page before it as shown: after the last
-   * selected page, or at the end. One undoable step.
-   */
-  const insertBlankPage = () =>
-    runBusy(async (doc, state) => {
-      const at = insertionIndex(state)
-      await doc.insertBlankPage(at)
-      notify(t('store.notices.blankPage', { position: at + 1 }))
-    })
-
-  /**
-   * A text watermark on the selected pages, or on every page shown (those
-   * marked for deletion left out). Applied to the document right away, as
-   * one undoable step: the thumbnails show it as it comes out.
-   */
-  const addWatermark = (options: WatermarkOptions) =>
-    runBusy(async (doc, state) => {
-      const selected = selectedPages()
-      const pages =
-        selected.length > 0 ? selected : state.pages.filter((p) => !p.markedForDeletion).map((p) => p.id)
-      await doc.addWatermark(options, pages)
-      notify(t('store.notices.watermarked', pages.length))
-    })
-
-  /** An image as a watermark, on the selected pages or every page shown: as `addWatermark`. */
-  const addImageWatermark = (image: ImageAsset, options: ImageWatermarkOptions) =>
-    runBusy(async (doc, state) => {
-      const selected = selectedPages()
-      const pages =
-        selected.length > 0 ? selected : state.pages.filter((p) => !p.markedForDeletion).map((p) => p.id)
-      await doc.addImageWatermark(image, options, pages)
-      notify(t('store.notices.watermarked', pages.length))
-    })
-
-  /**
-   * Page numbers, a header or a footer on the selected pages, or on every
-   * page shown. Applied right away, one undoable step; `{date}` in the text
-   * becomes today's date, in the app's language.
-   */
-  const addPageLabels = (options: PageLabelsOptions) =>
-    runBusy(async (doc, state) => {
-      const selected = selectedPages()
-      const pages =
-        selected.length > 0 ? selected : state.pages.filter((p) => !p.markedForDeletion).map((p) => p.id)
-      const date = new Intl.DateTimeFormat(i18n.global.locale.value, { dateStyle: 'long' }).format(new Date())
-      await doc.addPageLabels({ ...options, template: options.template.split('{date}').join(date) }, pages)
-      notify(t('store.notices.pageLabels', pages.length - (options.skipFirst ? 1 : 0)))
-    })
-
-  /**
-   * Adds the pages of PDF/JPEG files to the active document: after the last
-   * selected page if there's a selection, otherwise at the end.
-   */
-  const insertFiles = (files: File[]) =>
-    runBusy(async (doc, state) => {
-      let at = insertionIndex(state)
-      let added = 0
-      for (const file of files) {
-        const bytes = await readFile(file)
-        const kind = detectKind(bytes)
-        if (!kind) throw new Error(t('store.errors.notPdfOrJpeg', { name: file.name }))
-        if (kind === 'pdf' && (await is_password_protected(bytes))) {
-          throw new Error(t('store.errors.insertProtected', { name: file.name }))
-        }
-        // A photo is inserted as one, so its page can be changed later.
-        const count =
-          kind === 'pdf'
-            ? (await doc.insertPages(bytes, at)).length
-            : (await doc.insertImage(bytes, imagePageOptions(), at), 1)
-        at += count
-        added += count
-      }
-      if (added > 0) notify(t('store.notices.inserted', added))
-    })
-
   /**
    * Moves (or, with `copy`, copies) pages of the active document to the end
    * of another one. Moving marks them for deletion here - undoable like any
@@ -686,68 +210,6 @@ export const useEditorStore = defineStore('editor', () => {
       sync(source.id)
       sync(targetId)
     }
-  }
-
-  // --- Selection ----------------------------------------------------------
-
-  /** The selected pages of the active document, in display order. */
-  function selectedPages(): PageId[] {
-    const state = active.value
-    if (!state) return []
-    return state.pages.filter((p) => state.selection.has(p.id)).map((p) => p.id)
-  }
-
-  function selectPage(page: PageId, mode: SelectMode) {
-    const state = active.value
-    const inner = state ? internals.get(state.id) : undefined
-    if (!state || !inner) return
-    const { selection } = state
-    if (mode === 'range' && inner.anchor !== null) {
-      const ids = state.pages.map((p) => p.id)
-      const from = ids.indexOf(inner.anchor)
-      const to = ids.indexOf(page)
-      if (from !== -1 && to !== -1) {
-        selection.clear()
-        for (const id of ids.slice(Math.min(from, to), Math.max(from, to) + 1)) selection.add(id)
-        return // the anchor stays put, so the range can be adjusted
-      }
-    }
-    if (mode === 'toggle') {
-      if (selection.has(page)) selection.delete(page)
-      else selection.add(page)
-    } else {
-      selection.clear()
-      selection.add(page)
-    }
-    inner.anchor = page
-  }
-
-  function selectAll() {
-    const state = active.value
-    if (!state) return
-    for (const page of state.pages) state.selection.add(page.id)
-  }
-
-  function clearSelection() {
-    const state = active.value
-    if (!state) return
-    state.selection.clear()
-    const inner = internals.get(state.id)
-    if (inner) inner.anchor = null
-  }
-
-  const rotateSelected = (degrees: number) =>
-    edit((doc) => doc.rotatePages(selectedPages(), degrees))
-  /** Drops the pending rotation of the selected pages (the ones not rotated are left alone). */
-  const resetRotationSelected = () => edit((doc) => doc.resetRotations(selectedPages()))
-
-  /** Marks the selected pages for deletion, or restores them if they all are already. */
-  function toggleDeleteSelected() {
-    const pages = selectedPages()
-    const allMarked = active.value?.pages
-      .filter((p) => pages.includes(p.id))
-      .every((p) => p.markedForDeletion)
-    edit((doc) => (allMarked ? doc.restorePages(pages) : doc.deletePages(pages)))
   }
 
   /**
@@ -982,6 +444,7 @@ export const useEditorStore = defineStore('editor', () => {
     refreshImages,
     refreshOutline,
     refreshPermissions,
+    openViewer,
   } satisfies EditorApi)
 
   return {
