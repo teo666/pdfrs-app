@@ -8,6 +8,7 @@ import AnnotationLayer from './AnnotationLayer.vue'
 import AppIcon from './AppIcon.vue'
 import CropBar from './CropBar.vue'
 import CropLayer from './CropLayer.vue'
+import FormLayer from './FormLayer.vue'
 import ImageLayer from './ImageLayer.vue'
 import PdfImageBar from './PdfImageBar.vue'
 import PhotoPageBar from './PhotoPageBar.vue'
@@ -156,6 +157,57 @@ const textSelectable = computed(
   () => !signing.value && !showingImages.value && !store.cropping && !store.redacting,
 )
 
+// --- Form fields ---------------------------------------------------------
+
+/** The form's boxes on this page. */
+const pageWidgets = computed(() => props.doc.formWidgets[props.pageId] ?? [])
+/** The fields can be filled in: not while another tool has the page. */
+const formShown = computed(
+  () =>
+    pageWidgets.value.length > 0 &&
+    props.doc.form !== null &&
+    !store.cropping &&
+    !store.redacting &&
+    !showingImages.value,
+)
+/** Where the focus goes in this page's fields: a field (from the tool), or the first or last (Tab from another page). */
+const formFocus = ref<{ name: string; index: number } | 'first' | 'last' | null>(null)
+/** Tab left a page: where the focus goes on the next one, once it shows. */
+let edgeOnArrival: 'first' | 'last' | null = null
+
+watch(
+  () => store.focusField,
+  (target) => {
+    if (target) formFocus.value = { name: target.name, index: target.index }
+  },
+  { immediate: true },
+)
+watch(
+  () => props.pageId,
+  () => {
+    formFocus.value = edgeOnArrival
+    edgeOnArrival = null
+  },
+)
+
+function onFormFocused() {
+  formFocus.value = null
+  store.focusField = null
+}
+
+/** Tab out of this page's fields: the next (or previous) page with fields, its first (last) one. */
+function leaveFields(direction: 1 | -1) {
+  const pages = props.doc.pages
+  for (let at = index.value + direction; at >= 0 && at < pages.length; at += direction) {
+    const page = pages[at]!
+    if ((props.doc.formWidgets[page.id] ?? []).length > 0) {
+      edgeOnArrival = direction === 1 ? 'first' : 'last'
+      store.openViewer(page.id)
+      return
+    }
+  }
+}
+
 // --- Editing a text already placed ----------------------------------------
 
 const editingText = ref(false)
@@ -175,7 +227,11 @@ watch(selectedAnnotation, () => (editingText.value = false))
 function onKeyDown(event: KeyboardEvent) {
   // Typing fields keep their keys; a checkbox (the "all pages" one) doesn't
   // need the arrows, which keep turning pages.
-  if ((event.target as HTMLElement | null)?.closest('textarea, input:not([type="checkbox"])'))
+  if (
+    (event.target as HTMLElement | null)?.closest(
+      'textarea, select, input:not([type="checkbox"])',
+    )
+  )
     return
   // Undo/redo work in here too: signatures are edited in the viewer.
   if (event.metaKey || event.ctrlKey) {
@@ -354,6 +410,20 @@ onBeforeUnmount(() => {
                     :page-width="shown.width * zoom"
                     :page-height="shown.height * zoom"
                     @pointerdown="selectedAnnotation = null"
+                  />
+                  <FormLayer
+                    v-if="formShown && doc.form"
+                    :widgets="pageWidgets"
+                    :fields="doc.form.fields"
+                    :page-width="shown.width * zoom"
+                    :page-height="shown.height * zoom"
+                    :scale="zoom"
+                    :disabled="!doc.canFillForm || doc.busy"
+                    :highlight="store.highlightFields"
+                    :focus="formFocus"
+                    @set="(name, value) => store.setFieldValue(name, value)"
+                    @leave="leaveFields"
+                    @focused="onFormFocused"
                   />
                   <AnnotationLayer
                     :pass-through="textSelectable"

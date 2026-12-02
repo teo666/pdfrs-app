@@ -129,6 +129,11 @@ export function historyLabel(entry: { label: string; action?: HistoryAction }): 
       return t('history.unmarkRedaction', { page })
     case 'redact':
       return t('history.redact', { page, count }, count)
+    case 'fillField':
+    case 'resetField':
+      return t(`history.${type}`, { name: String(params.name ?? '') })
+    case 'flattenForm':
+      return t('history.flattenForm', { count }, count)
     case 'blankPage':
       return t('history.blankPage', { position: num('position') })
     case 'replaceImage': {

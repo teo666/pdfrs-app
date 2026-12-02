@@ -4,6 +4,7 @@ import type {
   ComparedPair,
   DocumentId,
   CompressionLevel,
+  FormWidget,
   HistoryEntry,
   ImageAsset,
   LightenResult,
@@ -19,6 +20,7 @@ import type {
   PdfImageInfo,
   PdfImagePlacement,
   PdfMetadata,
+  PdfForm,
   PdfPermissions,
   RedactionMark,
   RedactReport,
@@ -58,6 +60,7 @@ export type ToolId =
   | 'redact'
   | 'compare'
   | 'lighten'
+  | 'form'
 
 /** What an imposition tool makes: several pages per sheet, or a folded booklet. */
 export type Imposition =
@@ -184,6 +187,18 @@ export interface DocumentState {
    * by entry, like `annotations`.
    */
   redactions: Record<PageId, RedactionMark[]>
+  /**
+   * The document's form (fields in tab order, values with the pending edits):
+   * null until it's read (`loadForm`, when the document is picked), then
+   * kept current. Empty fields for a document without one.
+   */
+  form: PdfForm | null
+  /** The fields with a value set and not applied yet. */
+  pendingFields: string[]
+  /** The file's restrictions let its form be filled in. */
+  canFillForm: boolean
+  /** The fields' boxes on each page, in tab order. Updated entry by entry, like `annotations`. */
+  formWidgets: Record<PageId, FieldWidget[]>
   /** Every step that can be undone or redone, oldest first, the current one marked. */
   history: HistoryEntry[]
   /**
@@ -244,6 +259,14 @@ export interface SearchState {
   progress: { done: number; total: number } | null
   /** Goes up to ask the search field to take the focus. */
   focusRequest: number
+}
+
+/** One box of a form field on a page: the field's name and which of its widgets. */
+export interface FieldWidget {
+  name: string
+  /** Its index among the field's widgets. */
+  index: number
+  widget: FormWidget
 }
 
 /** A text search as it was asked: what, and how. */
@@ -371,6 +394,7 @@ export interface EditorApi {
   refreshOutline(id: DocumentId): Promise<void>
   refreshPermissions(id: DocumentId): Promise<void>
   refreshPageBoxes(id: DocumentId): Promise<void>
+  refreshForm(id: DocumentId): Promise<void>
   openViewer(page: PageId): void
   selectedPages(): PageId[]
   clearSelection(): void

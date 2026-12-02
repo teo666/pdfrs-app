@@ -143,6 +143,9 @@ export default {
     apply: 'Redact…',
     remove: 'Remove this mark',
   },
+  formLayer: {
+    none: '(none)',
+  },
   search: {
     label: 'Text search',
     field: 'Search the text',

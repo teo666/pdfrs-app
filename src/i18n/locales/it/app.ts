@@ -133,6 +133,8 @@ export default {
     excluded: 'esclusa',
     searchHits: '1 risultato della ricerca su questa pagina | {n} risultati della ricerca su questa pagina',
     redactions: '1 area da oscurare su questa pagina | {n} aree da oscurare su questa pagina',
+    fields: '1 campo del modulo su questa pagina | {n} campi del modulo su questa pagina',
+    fieldsShort: '1 campo | {n} campi',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

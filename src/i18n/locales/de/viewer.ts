@@ -148,6 +148,9 @@ export default {
     apply: 'Schwärzen…',
     remove: 'Diese Markierung entfernen',
   },
+  formLayer: {
+    none: '(keine)',
+  },
   search: {
     label: 'Textsuche',
     field: 'Im Text suchen',

@@ -38,6 +38,7 @@ export default {
     nothingToCrop: 'Keine weißen Ränder zu entfernen',
     uncropped: '1 Seite wieder ganz | {n} Seiten wieder ganz',
     saved: 'In „{name}“ gespeichert',
+    flattened: 'Formular reduziert: 1 Feld in die Seite gezeichnet | Formular reduziert: {n} Felder in die Seiten gezeichnet',
     lightened: '„{name}“ erstellt: von {before} auf {after} (−{percent} %)',
     nothingToLighten: 'Die Datei wird nicht kleiner: Sie bleibt, wie sie ist',
     redactionMarked: '1 Bereich zum Schwärzen markiert | {n} Bereiche zum Schwärzen markiert',

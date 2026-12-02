@@ -31,6 +31,7 @@ export default {
     },
     watermark: { label: 'Wasserzeichen', hint: 'Wasserzeichen: ein Text wie „ENTWURF“ auf allen oder den ausgewählten Seiten' },
     pageNumbers: { label: 'Nummern', hint: 'Seitenzahlen, Kopf- und Fußzeilen' },
+    form: { label: 'Formulare', hint: 'PDF-Formulare: Felder ausfüllen, leeren oder reduzieren' },
     crop: { label: 'Zuschneiden', hint: 'Seiten zuschneiden: von Hand oder durch Entfernen der weißen Ränder' },
     redact: {
       label: 'Schwärzen',
@@ -94,6 +95,7 @@ export default {
       outline: 'Inhaltsverzeichnis',
       watermark: 'Wasserzeichen',
       pageNumbers: 'Seitenzahlen',
+      form: 'PDF-Formular',
       crop: 'Seiten zuschneiden',
       redact: 'Teile des Dokuments schwärzen',
     },
@@ -159,6 +161,47 @@ export default {
     skipFirst: 'Erste Seite auslassen (sie zählt, bleibt aber ohne Zahl)',
     preview: 'Vorschau auf der ersten Seite',
     submit: 'Anwenden',
+  },
+  form: {
+    intro:
+      'Die Felder des Formulars im Dokument. Klicke auf ein Feld, um es auf der Seite auszufüllen; Tab springt zum nächsten, auch auf den anderen Seiten.',
+    noDocument: 'Öffne ein Dokument, um sein Formular auszufüllen.',
+    reading: 'Formular wird gelesen…',
+    none: 'Dieses Dokument hat keine Felder zum Ausfüllen.',
+    xfaDynamic:
+      'Das ist ein dynamisches XFA-Formular: Seine Felder sind keine PDF-Felder und können hier nicht ausgefüllt werden.',
+    warnings: 'Hinweise zum Formular',
+    restricted: 'Die Einschränkungen der Datei erlauben nicht, das Formular auszufüllen.',
+    signed: 'Das Dokument hat eine digitale Signatur: Jede Änderung macht sie ungültig.',
+    xfaHybrid:
+      'Das Formular hat auch einen XFA-Teil: Beim Anwenden der Werte wird er entfernt, weil XFA-Leser sie sonst ignorieren würden.',
+    scripts: 'Einige Felder haben automatische Aktionen oder Berechnungen: Sie werden hier nicht ausgeführt.',
+    count: '1 Feld | {n} Felder',
+    missing: '1 Pflichtfeld auszufüllen | {n} Pflichtfelder auszufüllen',
+    pending: '1 geändert | {n} geändert',
+    highlight: 'Felder auf den Seiten hervorheben',
+    list: 'Formularfelder',
+    required: 'Pflichtfeld',
+    readOnly: 'Schreibgeschützt',
+    empty: 'leer',
+    checked: 'angekreuzt',
+    page: 'Seite {page}',
+    goTo: 'Auf Seite {page} ausfüllen',
+    reset: '„{name}“ auf den Wert der Datei zurücksetzen',
+    kinds: {
+      text: 'Text',
+      checkbox: 'Kontrollkästchen',
+      radio: 'Auswahl',
+      combo: 'Menü',
+      list: 'Liste',
+      button: 'Schaltfläche',
+      signature: 'Signatur',
+    },
+    applyNote: 'Die Werte werden ins PDF geschrieben, wenn du die Änderungen anwendest, speicherst oder herunterlädst.',
+    clear: 'Alle Felder leeren',
+    flattenHint:
+      'Reduzieren zeichnet die Felder so, wie sie sind, samt Werten in die Seiten: Sie lassen sich dann nicht mehr ändern. Es lässt sich rückgängig machen.',
+    flatten: 'Formular reduzieren',
   },
   crop: {
     intro:

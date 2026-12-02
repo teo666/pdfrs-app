@@ -36,6 +36,7 @@ export default {
     nothingToCrop: 'Nessun margine bianco da togliere',
     uncropped: '1 pagina di nuovo intera | {n} pagine di nuovo intere',
     saved: 'Salvato in «{name}»',
+    flattened: 'Modulo appiattito: 1 campo disegnato nella pagina | Modulo appiattito: {n} campi disegnati nelle pagine',
     lightened: 'Creato «{name}»: da {before} a {after} (−{percent}%)',
     nothingToLighten: 'Il file non si alleggerisce: resta com’è',
     redactionMarked: 'Segnata 1 area da oscurare | Segnate {n} aree da oscurare',

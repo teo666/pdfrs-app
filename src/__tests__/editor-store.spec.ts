@@ -42,6 +42,10 @@ vi.mock('pdfrs-editor', () => {
     redactions?: { id: number; page: number; x: number; y: number; width: number; height: number }[]
     /** Pages whose text a redaction took away (same reason). */
     redacted?: number[]
+    /** Form values set and not applied (same reason). */
+    fields?: Record<string, unknown>
+    /** The form was flattened into the pages (same reason). */
+    flattened?: boolean
   }
 
   type Snapshot = { bytes: Uint8Array; pages: Page[]; annotations: unknown; meta: Meta; rev: number }
@@ -230,6 +234,7 @@ vi.mock('pdfrs-editor', () => {
         Object.keys(this.meta.pending).length > 0 ||
         (this.meta.removedImages ?? []).length > 0 ||
         (this.meta.redactions ?? []).length > 0 ||
+        Object.keys(this.meta.fields ?? {}).length > 0 ||
         this.pageList.some(
           (p, i) => p.pendingRotation !== 0 || p.markedForDeletion || p.id !== i + 1,
         )
@@ -430,6 +435,89 @@ vi.mock('pdfrs-editor', () => {
     textOf(page: number) {
       if (this.meta.redacted?.includes(page)) return ''
       return page === 2 ? `Pagina ${page} Contratto di locazione` : `Pagina ${page}`
+    }
+    // Forms: byte 14 set (see formPdfFile()), a small form - a text field on
+    // page 1, a radio group set to "M", a field with a box on pages 1 and 2.
+    baseForm() {
+      const widget = (page: number, onState: string | null = null) => ({
+        page,
+        x: 0.1,
+        y: 0.2,
+        width: 0.3,
+        height: 0.05,
+        rotation: 0,
+        onState,
+        hidden: false,
+        background: null,
+        border: null,
+      })
+      const field = (name: string, kind: string, value: unknown, widgets: unknown[], extra = {}) => ({
+        name,
+        kind,
+        value,
+        defaultValue: null,
+        options: [],
+        readOnly: false,
+        required: false,
+        multiline: false,
+        password: false,
+        comb: false,
+        maxLen: null,
+        multiSelect: false,
+        editable: false,
+        align: 'left',
+        font: { family: 'helvetica', bold: false, italic: false, size: 0, color: '#000000' },
+        widgets,
+        ...extra,
+      })
+      const fields =
+        this.bytes[14] === 1 && !this.meta.flattened
+          ? [
+              field('nome', 'text', null, [widget(1)], { required: true }),
+              field('taglia', 'radio', 'M', [widget(1, 'S'), widget(1, 'M')]),
+              field('codice', 'text', 'ABC', [widget(1)], { readOnly: true }),
+              field('data', 'text', null, [widget(1), widget(2)]),
+            ]
+          : []
+      return { fields, xfa: 'none', needAppearances: false, signed: false, scripts: false }
+    }
+    async getForm() {
+      const form = this.baseForm()
+      const pending = this.meta.fields ?? {}
+      return {
+        ...form,
+        fields: form.fields.map((field) =>
+          field.name in pending ? { ...field, value: pending[field.name] } : field,
+        ),
+      }
+    }
+    pendingFieldNames() {
+      return new Set(Object.keys(this.meta.fields ?? {}))
+    }
+    async canFillForm() {
+      return true
+    }
+    async setFieldValue(name: string, value: unknown) {
+      const field = this.baseForm().fields.find((candidate) => candidate.name === name)
+      if (!field) throw new Error(`il modulo non ha il campo «${name}»`)
+      if (field.readOnly) throw new Error(`il campo «${name}» è in sola lettura`)
+      this.save()
+      const fields = { ...this.meta.fields }
+      if (JSON.stringify(value) === JSON.stringify(field.value)) delete fields[name]
+      else fields[name] = value
+      this.meta.fields = fields
+    }
+    resetFieldValue(name: string) {
+      if (!this.meta.fields || !(name in this.meta.fields)) return
+      this.save()
+      const { [name]: _dropped, ...rest } = this.meta.fields
+      this.meta.fields = rest
+    }
+    async flattenForm() {
+      this.save()
+      this.meta.flattened = true
+      this.meta.fields = {}
+      this.bytes = new Uint8Array([this.bytes[0] ?? 0, 66])
     }
     // Redaction: marks pending in `meta`, applied by taking the page's text away.
     nextMark = 1
@@ -801,6 +889,15 @@ function outlinedPdfFile(name: string, pages: number) {
   bytes.set(new TextEncoder().encode('%PDF-1.7\n'))
   bytes[10] = pages
   bytes[12] = 1
+  return new File([bytes], name, { type: 'application/pdf' })
+}
+
+/** Like pdfFile(), with a form (see FakeDocument.baseForm()). */
+function formPdfFile(name: string, pages: number) {
+  const bytes = new Uint8Array(16)
+  bytes.set(new TextEncoder().encode('%PDF-1.7\n'))
+  bytes[10] = pages
+  bytes[14] = 1
   return new File([bytes], name, { type: 'application/pdf' })
 }
 
@@ -2206,5 +2303,61 @@ describe('comparing', () => {
     await nextTick()
     expect(store.compare).toBeNull()
     expect(store.activeId).toBe(a!.id)
+  })
+})
+
+describe('forms', () => {
+  it('reads the form of the document picked, fills it in as pending edits, undoably', async () => {
+    const store = useEditorStore()
+    await store.openFiles([formPdfFile('modulo.pdf', 2)])
+    const doc = store.active!
+    await vi.waitFor(() => expect(doc.form?.fields).toHaveLength(4))
+    expect(doc.formWidgets[1]?.map((item) => `${item.name}#${item.index}`)).toEqual([
+      'nome#0',
+      'taglia#0',
+      'taglia#1',
+      'codice#0',
+      'data#0',
+    ])
+    expect(doc.formWidgets[2]?.map((item) => item.name)).toEqual(['data'])
+    expect(doc.canFillForm).toBe(true)
+
+    await store.setFieldValue('nome', 'Mario')
+    await vi.waitFor(() => expect(doc.pendingFields).toEqual(['nome']))
+    expect(doc.form?.fields[0]?.value).toBe('Mario')
+    expect(doc.hasPendingChanges).toBe(true)
+
+    // A read-only field: the model refuses, the error is shown.
+    await store.setFieldValue('codice', 'X')
+    expect(store.error).toContain('sola lettura')
+    store.dismissError()
+
+    store.resetFieldValue('nome')
+    await vi.waitFor(() => expect(doc.pendingFields).toEqual([]))
+    store.undo()
+    await vi.waitFor(() => expect(doc.form?.fields[0]?.value).toBe('Mario'))
+  })
+
+  it('empties every field, flattens the form, and opens the viewer on a field', async () => {
+    const store = useEditorStore()
+    await store.openFiles([formPdfFile('modulo.pdf', 2)])
+    const doc = store.active!
+    await vi.waitFor(() => expect(doc.form?.fields).toHaveLength(4))
+
+    await store.setFieldValue('nome', 'Mario')
+    await store.clearForm()
+    await vi.waitFor(() => expect(doc.form?.fields.map((field) => field.value)).toEqual([null, null, 'ABC', null]))
+
+    store.goToField('data', 1)
+    expect(store.viewerPageId).toBe(2)
+    expect(store.focusField).toMatchObject({ name: 'data', index: 1 })
+    store.closeViewer()
+
+    await store.flattenForm()
+    expect(store.notice?.message).toBe('Modulo appiattito: 4 campi disegnati nelle pagine')
+    await vi.waitFor(() => expect(doc.form?.fields).toEqual([]))
+    expect(doc.formWidgets).toEqual({})
+    store.undo()
+    await vi.waitFor(() => expect(doc.form?.fields).toHaveLength(4))
   })
 })

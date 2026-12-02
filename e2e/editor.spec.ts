@@ -2273,3 +2273,73 @@ test('compare: two versions side by side, the changed page boxed, the removed on
   await expect(view).toBeHidden()
   await expectAllThumbnails(page, 10)
 })
+
+test('form: fields filled in on the page, Tab across pages, written with the changes; flattened, undone', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await page.goto('/')
+  await openFiles(page, 'forms.pdf')
+  await expectAllThumbnails(page, 2)
+  // The cards say how many fields each page has.
+  await expect(cards(page).nth(0).locator('[data-field-count]')).toHaveText('11 campi')
+  await expect(cards(page).nth(1).locator('[data-field-count]')).toHaveText('1 campo')
+
+  await page.getByRole('navigation', { name: 'Strumenti' }).getByRole('button', { name: 'Moduli' }).click()
+  const panel = page.getByRole('complementary', { name: 'Modulo PDF' })
+  await expect(panel.locator('[data-form-summary]')).toHaveText('11 campi · 1 obbligatorio da compilare')
+  await panel.getByRole('checkbox', { name: 'Evidenzia i campi sulle pagine' }).check()
+  await expect(cards(page).nth(0).locator('[data-field-box]')).toHaveCount(13)
+
+  // A click on a field opens its page with the focus in it.
+  await panel.locator('[data-field-item="nome"]').getByRole('button').first().click()
+  const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
+  await expect(viewer.getByText('Pagina 1 di 2')).toBeVisible()
+  const nome = viewer.getByRole('textbox', { name: 'nome', exact: true })
+  await expect(nome).toBeFocused()
+  await nome.fill('Mario Rossi')
+  await page.keyboard.press('Tab')
+  const email = viewer.getByRole('textbox', { name: 'email' })
+  await expect(email).toBeFocused()
+  await email.fill('mario@example.com')
+  await email.blur()
+  await expect(viewer.getByRole('textbox', { name: 'codice' })).toBeDisabled()
+  await viewer.getByRole('checkbox', { name: 'privacy' }).check()
+  await viewer.getByRole('radio', { name: 'taglia' }).nth(2).check()
+  await viewer.getByRole('combobox', { name: 'paese' }).selectOption('fr')
+  await viewer.getByRole('listbox', { name: 'lingue' }).selectOption(['it', 'de'])
+
+  // Tab from the page's last field goes on to the next page's.
+  const data = viewer.getByRole('textbox', { name: 'data' })
+  await data.focus()
+  await page.keyboard.press('Tab')
+  await expect(viewer.getByText('Pagina 2 di 2')).toBeVisible()
+  await expect(data).toBeFocused()
+  await data.fill('01/01/2027')
+  await data.blur()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+
+  await expect(panel.locator('[data-form-summary]')).toHaveText('11 campi · 7 modificati')
+  await expect(panel.locator('[data-field-item="paese"]')).toContainText('Francia')
+  await expect(panel.locator('[data-field-item="lingue"]')).toContainText('Italia, Germania')
+  // One field back to what the file has.
+  await panel.getByRole('button', { name: 'Riporta «data» al valore del file' }).click()
+  await expect(panel.locator('[data-form-summary]')).toHaveText('11 campi · 6 modificati')
+
+  // Applied: the values are in the file.
+  await page.getByRole('button', { name: 'Applica modifiche' }).click()
+  await expect(panel.locator('[data-form-summary]')).toHaveText('11 campi')
+  await expect(panel.locator('[data-field-item="nome"]')).toContainText('Mario Rossi')
+  const pdf = Buffer.from(await downloadedPdf(page)).toString('latin1')
+  expect(pdf).toContain('Mario Rossi')
+  expect(pdf).toContain('mario@example.com')
+
+  // Flattened: no fields left; undone, they're back.
+  await panel.getByRole('button', { name: 'Appiattisci il modulo' }).click()
+  await expect(page.getByRole('status')).toContainText('Modulo appiattito: 11 campi')
+  await expect(panel.getByText('Questo documento non ha campi da compilare.')).toBeVisible()
+  await expect(cards(page).nth(0).locator('[data-field-count]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click()
+  await expect(panel.locator('[data-form-summary]')).toHaveText('11 campi')
+})

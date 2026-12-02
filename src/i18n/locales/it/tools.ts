@@ -24,6 +24,7 @@ export default {
     },
     watermark: { label: 'Filigrana', hint: 'Filigrana: un testo, come «BOZZA», su tutte le pagine o su quelle selezionate' },
     pageNumbers: { label: 'Numeri', hint: 'Numeri di pagina, intestazioni e piè di pagina' },
+    form: { label: 'Moduli', hint: 'Moduli PDF: compila i campi, svuotali o appiattiscili' },
     crop: { label: 'Ritaglia', hint: 'Ritaglia le pagine: a mano, o togliendo i margini bianchi' },
     redact: {
       label: 'Oscura',
@@ -75,6 +76,7 @@ export default {
       outline: 'Indice del documento',
       watermark: 'Filigrana',
       pageNumbers: 'Numeri di pagina',
+      form: 'Modulo PDF',
       crop: 'Ritaglia le pagine',
       redact: 'Oscura parti del documento',
     },
@@ -140,6 +142,47 @@ export default {
     skipFirst: 'Salta la prima pagina (conta, ma resta senza numero)',
     preview: 'Anteprima sulla prima pagina',
     submit: 'Applica',
+  },
+  form: {
+    intro:
+      'I campi del modulo del documento. Fai clic su un campo per compilarlo nella pagina; Tab passa al successivo, anche sulle altre pagine.',
+    noDocument: 'Apri un documento per compilarne il modulo.',
+    reading: 'Lettura del modulo…',
+    none: 'Questo documento non ha campi da compilare.',
+    xfaDynamic:
+      'È un modulo XFA dinamico: i suoi campi non sono campi PDF e qui non si possono compilare.',
+    warnings: 'Avvisi sul modulo',
+    restricted: 'Le limitazioni del file non permettono di compilare il modulo.',
+    signed: 'Il documento ha una firma digitale: qualsiasi modifica la rende non più valida.',
+    xfaHybrid:
+      'Il modulo ha anche una parte XFA: quando applichi i valori viene tolta, perché i lettori XFA li ignorerebbero.',
+    scripts: 'Alcuni campi hanno azioni o calcoli automatici: qui non vengono eseguiti.',
+    count: '1 campo | {n} campi',
+    missing: '1 obbligatorio da compilare | {n} obbligatori da compilare',
+    pending: '1 modificato | {n} modificati',
+    highlight: 'Evidenzia i campi sulle pagine',
+    list: 'Campi del modulo',
+    required: 'Obbligatorio',
+    readOnly: 'Sola lettura',
+    empty: 'vuoto',
+    checked: 'selezionato',
+    page: 'pagina {page}',
+    goTo: 'Compila nella pagina {page}',
+    reset: 'Riporta «{name}» al valore del file',
+    kinds: {
+      text: 'Testo',
+      checkbox: 'Casella',
+      radio: 'Scelta',
+      combo: 'Menu',
+      list: 'Elenco',
+      button: 'Pulsante',
+      signature: 'Firma',
+    },
+    applyNote: 'I valori si scrivono nel PDF quando applichi le modifiche, salvi o scarichi.',
+    clear: 'Svuota tutti i campi',
+    flattenHint:
+      'Appiattire disegna i campi nelle pagine così come sono, valori compresi: non si potranno più modificare. Si annulla.',
+    flatten: 'Appiattisci il modulo',
   },
   crop: {
     intro:

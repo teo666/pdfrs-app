@@ -37,6 +37,7 @@ export default {
     nothingToCrop: 'No white margins to remove',
     uncropped: '1 page whole again | {n} pages whole again',
     saved: 'Saved to “{name}”',
+    flattened: 'Form flattened: 1 field drawn into the page | Form flattened: {n} fields drawn into the pages',
     lightened: 'Created “{name}”: from {before} to {after} (−{percent}%)',
     nothingToLighten: 'The file doesn’t get lighter: it stays as it is',
     redactionMarked: 'Marked 1 area to redact | Marked {n} areas to redact',

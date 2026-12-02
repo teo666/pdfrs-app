@@ -34,6 +34,7 @@ export default {
     },
     watermark: { label: 'Filigrane', hint: 'Filigrane : un texte, comme « BROUILLON », sur toutes les pages ou sur celles sélectionnées' },
     pageNumbers: { label: 'Numéros', hint: 'Numéros de page, en-têtes et pieds de page' },
+    form: { label: 'Formulaires', hint: 'Formulaires PDF : remplir les champs, les vider ou les aplatir' },
     crop: { label: 'Rogner', hint: 'Rogner les pages : à la main, ou en retirant les marges blanches' },
     redact: {
       label: 'Caviarder',
@@ -94,6 +95,7 @@ export default {
       outline: 'Table des matières',
       watermark: 'Filigrane',
       pageNumbers: 'Numéros de page',
+      form: 'Formulaire PDF',
       crop: 'Rogner les pages',
       redact: 'Caviarder des parties du document',
     },
@@ -159,6 +161,47 @@ export default {
     skipFirst: 'Ignorer la première page (elle compte, mais reste sans numéro)',
     preview: 'Aperçu sur la première page',
     submit: 'Appliquer',
+  },
+  form: {
+    intro:
+      'Les champs du formulaire du document. Cliquez sur un champ pour le remplir sur la page ; Tab passe au suivant, y compris sur les autres pages.',
+    noDocument: 'Ouvrez un document pour remplir son formulaire.',
+    reading: 'Lecture du formulaire…',
+    none: 'Ce document n’a aucun champ à remplir.',
+    xfaDynamic:
+      'C’est un formulaire XFA dynamique : ses champs ne sont pas des champs PDF et ne peuvent pas être remplis ici.',
+    warnings: 'Avertissements sur le formulaire',
+    restricted: 'Les restrictions du fichier ne permettent pas de remplir le formulaire.',
+    signed: 'Le document porte une signature numérique : toute modification la rend non valide.',
+    xfaHybrid:
+      'Le formulaire a aussi une partie XFA : elle est retirée quand vous appliquez les valeurs, car les lecteurs XFA les ignoreraient.',
+    scripts: 'Certains champs ont des actions ou des calculs automatiques : ils ne sont pas exécutés ici.',
+    count: '1 champ | {n} champs',
+    missing: '1 obligatoire à remplir | {n} obligatoires à remplir',
+    pending: '1 modifié | {n} modifiés',
+    highlight: 'Mettre en évidence les champs sur les pages',
+    list: 'Champs du formulaire',
+    required: 'Obligatoire',
+    readOnly: 'Lecture seule',
+    empty: 'vide',
+    checked: 'coché',
+    page: 'page {page}',
+    goTo: 'Remplir sur la page {page}',
+    reset: 'Remettre « {name} » à la valeur du fichier',
+    kinds: {
+      text: 'Texte',
+      checkbox: 'Case à cocher',
+      radio: 'Choix',
+      combo: 'Menu',
+      list: 'Liste',
+      button: 'Bouton',
+      signature: 'Signature',
+    },
+    applyNote: 'Les valeurs sont écrites dans le PDF quand vous appliquez les modifications, enregistrez ou téléchargez.',
+    clear: 'Vider tous les champs',
+    flattenHint:
+      'Aplatir dessine les champs dans les pages tels qu’ils sont, valeurs comprises : ils ne pourront plus être modifiés. C’est annulable.',
+    flatten: 'Aplatir le formulaire',
   },
   crop: {
     intro:

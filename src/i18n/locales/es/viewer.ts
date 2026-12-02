@@ -146,6 +146,9 @@ export default {
     apply: 'Tachar…',
     remove: 'Quitar esta marca',
   },
+  formLayer: {
+    none: '(ninguna)',
+  },
   search: {
     label: 'Búsqueda en el texto',
     field: 'Buscar en el texto',

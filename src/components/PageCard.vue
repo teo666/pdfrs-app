@@ -10,7 +10,7 @@ import SearchHighlights from './SearchHighlights.vue'
 import TextStamp from './TextStamp.vue'
 import { useVisibility } from '@/composables/useVisibility'
 import { partColor } from '@/lib/split'
-import type { AnnotationView, PlacementView } from '@/stores/editor'
+import type { AnnotationView, FieldWidget, PlacementView } from '@/stores/editor'
 
 const props = defineProps<{
   page: PageInfo
@@ -34,6 +34,10 @@ const props = defineProps<{
   searchHits: Record<PageId, CropRect[]>
   /** Areas marked to be redacted, by page, read here for the same reason as `previews`. */
   redactions: Record<PageId, RedactionMark[]>
+  /** The form's boxes by page, read here for the same reason as `previews`. */
+  formWidgets: Record<PageId, FieldWidget[]>
+  /** The form's boxes are outlined. */
+  highlightFields?: boolean
   disabled?: boolean
 }>()
 
@@ -66,6 +70,9 @@ const removedImages = computed(() =>
 const hits = computed(() => props.searchHits[props.page.id] ?? [])
 /** Areas of this page waiting to be redacted. */
 const marks = computed(() => props.redactions[props.page.id] ?? [])
+/** The form's boxes on this page, and how many fields they belong to. */
+const widgets = computed(() => props.formWidgets[props.page.id] ?? [])
+const fieldCount = computed(() => new Set(widgets.value.map((item) => item.name)).size)
 /** undefined: not splitting; 0: left out of every part; n: part n. */
 const part = computed(() => props.splitParts[props.page.id])
 const tint = computed(() =>
@@ -152,6 +159,20 @@ const inlineLabel = computed(() =>
           }"
           data-redaction-mark
         />
+        <template v-if="highlightFields">
+          <div
+            v-for="item in widgets"
+            :key="`f${item.name}#${item.index}`"
+            class="pointer-events-none absolute bg-accent/15 outline-1 outline-accent"
+            :style="{
+              left: `${item.widget.x * 100}%`,
+              top: `${item.widget.y * 100}%`,
+              width: `${item.widget.width * 100}%`,
+              height: `${item.widget.height * 100}%`,
+            }"
+            data-field-box
+          />
+        </template>
         <template v-for="stamp in stamps" :key="stamp.id">
           <!-- Text: its box takes the laid out text's proportions (or the stretched height). -->
           <div
@@ -301,6 +322,16 @@ const inlineLabel = computed(() =>
       >
         <AppIcon name="search" :size="11" />
         {{ hits.length }}
+      </span>
+      <!-- A form's fields on this page: how many. -->
+      <span
+        v-if="fieldCount"
+        class="flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 font-semibold text-accent"
+        :title="t('app.card.fields', fieldCount)"
+        data-field-count
+      >
+        <AppIcon name="form" :size="11" />
+        {{ t('app.card.fieldsShort', fieldCount) }}
       </span>
       <!-- Marked to be redacted: how many areas. -->
       <span

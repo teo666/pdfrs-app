@@ -28,6 +28,7 @@ export default {
     },
     watermark: { label: 'Watermark', hint: 'Watermark: a text, like “DRAFT”, on every page or on the selected ones' },
     pageNumbers: { label: 'Numbers', hint: 'Page numbers, headers and footers' },
+    form: { label: 'Forms', hint: 'PDF forms: fill in the fields, empty them or flatten them' },
     crop: { label: 'Crop', hint: 'Crop the pages: by hand, or by taking the white margins away' },
     redact: {
       label: 'Redact',
@@ -82,6 +83,7 @@ export default {
       outline: 'Document outline',
       watermark: 'Watermark',
       pageNumbers: 'Page numbers',
+      form: 'PDF form',
       crop: 'Crop the pages',
       redact: 'Redact parts of the document',
     },
@@ -146,6 +148,47 @@ export default {
     skipFirst: 'Skip the first page (it counts, but has no number)',
     preview: 'Preview on the first page',
     submit: 'Apply',
+  },
+  form: {
+    intro:
+      'The fields of the document’s form. Click a field to fill it in on the page; Tab goes to the next one, on the other pages too.',
+    noDocument: 'Open a document to fill in its form.',
+    reading: 'Reading the form…',
+    none: 'This document has no fields to fill in.',
+    xfaDynamic:
+      'This is a dynamic XFA form: its fields are not PDF fields and can’t be filled in here.',
+    warnings: 'Form warnings',
+    restricted: 'The file’s restrictions don’t allow filling in the form.',
+    signed: 'The document has a digital signature: any change makes it no longer valid.',
+    xfaHybrid:
+      'The form also has an XFA part: when you apply the values it is removed, as XFA readers would ignore them.',
+    scripts: 'Some fields have automatic actions or calculations: they are not run here.',
+    count: '1 field | {n} fields',
+    missing: '1 required to fill in | {n} required to fill in',
+    pending: '1 changed | {n} changed',
+    highlight: 'Highlight the fields on the pages',
+    list: 'Form fields',
+    required: 'Required',
+    readOnly: 'Read-only',
+    empty: 'empty',
+    checked: 'checked',
+    page: 'page {page}',
+    goTo: 'Fill in on page {page}',
+    reset: 'Set “{name}” back to the file’s value',
+    kinds: {
+      text: 'Text',
+      checkbox: 'Check box',
+      radio: 'Choice',
+      combo: 'Menu',
+      list: 'List',
+      button: 'Button',
+      signature: 'Signature',
+    },
+    applyNote: 'The values are written into the PDF when you apply the changes, save or download.',
+    clear: 'Empty every field',
+    flattenHint:
+      'Flattening draws the fields into the pages as they are, values included: they can no longer be changed. It can be undone.',
+    flatten: 'Flatten the form',
   },
   crop: {
     intro:

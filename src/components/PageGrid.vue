@@ -433,6 +433,8 @@ async function animateReorder(lo: number, hi: number, apply: () => void) {
           doc.imagePlacements,
           store.searchHits,
           doc.redactions,
+          doc.formWidgets,
+          store.highlightFields,
         ]"
         :page="page"
         :position="index + 1"
@@ -443,6 +445,8 @@ async function animateReorder(lo: number, hi: number, apply: () => void) {
         :image-placements="doc.imagePlacements"
         :search-hits="store.searchHits"
         :redactions="doc.redactions"
+        :form-widgets="doc.formWidgets"
+        :highlight-fields="store.highlightFields"
         :disabled="doc.busy"
         :data-kept="kept || undefined"
         :class="kept ? 'pointer-events-none !absolute top-0 -left-[99999px]' : undefined"

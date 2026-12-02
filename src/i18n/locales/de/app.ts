@@ -137,6 +137,8 @@ export default {
     excluded: 'ausgelassen',
     searchHits: '1 Suchtreffer auf dieser Seite | {n} Suchtreffer auf dieser Seite',
     redactions: '1 zu schwärzender Bereich auf dieser Seite | {n} zu schwärzende Bereiche auf dieser Seite',
+    fields: '1 Formularfeld auf dieser Seite | {n} Formularfelder auf dieser Seite',
+    fieldsShort: '1 Feld | {n} Felder',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {
