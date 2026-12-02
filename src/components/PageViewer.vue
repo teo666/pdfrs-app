@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AnnotationId, PageId } from 'pdfrs-editor'
 
@@ -24,6 +24,7 @@ const { t, locale } = useI18n()
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const scroller = useTemplateRef<HTMLElement>('scroller')
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 
 /** Breathing room around the page, matching the `p-10` of the stage. */
 const STAGE_PADDING = 40
@@ -179,7 +180,17 @@ function removeSelectedImage() {
 }
 
 interface Shown {
-  url: string
+  /** The thumbnail standing in (placeholder), as an image URL. */
+  url: string | null
+  /**
+   * The full render, drawn into the canvas: raw pixels, with no PNG to
+   * decode. It belongs to the model's cache, which may close it later - by
+   * then the canvas holds its own copy.
+   */
+  bitmap: ImageBitmap | null
+  /** The bitmap's size in pixels, read while it was open. */
+  pixelWidth: number
+  pixelHeight: number
   /** The page's size in PDF points, before the pending rotation. */
   width: number
   height: number
@@ -234,10 +245,33 @@ async function decodedSize(url: string, scale: number) {
 }
 
 async function render(id: PageId, scale: number, isCurrent: () => boolean) {
-  const url = await store.renderPage(id, scale)
-  const size = await decodedSize(url, scale)
-  if (isCurrent()) shown.value = { url, ...size, scale, placeholder: false }
+  const image = await store.renderPageImage(id, scale)
+  if (!isCurrent()) return
+  shown.value = {
+    url: null,
+    // Not made reactive: a proxy of it can't be drawn.
+    bitmap: markRaw(image.bitmap),
+    pixelWidth: image.width,
+    pixelHeight: image.height,
+    width: image.width / scale,
+    height: image.height / scale,
+    scale,
+    placeholder: false,
+  }
 }
+
+// The full render goes into the canvas once Vue has sized it (setting its
+// width or height clears it).
+watch(
+  [shown, canvas],
+  ([value, element]) => {
+    // A bitmap the model's cache has closed since (width 0) can't be drawn:
+    // the canvas keeps what it had.
+    if (!element || !value?.bitmap || value.bitmap.width === 0) return
+    element.getContext('2d')?.drawImage(value.bitmap, 0, 0)
+  },
+  { flush: 'post' },
+)
 
 async function show(id: PageId) {
   const token = ++request
@@ -256,7 +290,15 @@ async function show(id: PageId) {
     decodedSize(thumbnail, thumbnailScale)
       .then((size) => {
         if (isCurrent() && !shown.value) {
-          shown.value = { url: thumbnail, ...size, scale: thumbnailScale, placeholder: true }
+          shown.value = {
+            url: thumbnail,
+            bitmap: null,
+            pixelWidth: 0,
+            pixelHeight: 0,
+            ...size,
+            scale: thumbnailScale,
+            placeholder: true,
+          }
         }
       })
       .catch(() => {})
@@ -272,7 +314,7 @@ async function show(id: PageId) {
   // Warm the cache for the neighbours, so the arrow keys feel instant.
   for (const delta of [1, -1]) {
     const neighbour = props.doc.pages[index.value + delta]
-    if (neighbour && isCurrent()) void store.renderPage(neighbour.id, scale).catch(() => {})
+    if (neighbour && isCurrent()) void store.renderPageImage(neighbour.id, scale).catch(() => {})
   }
 }
 
@@ -574,6 +616,7 @@ const zoomOptions: { mode: ViewerZoom; label: string; key: string }[] = [
                   }"
                 >
                   <img
+                    v-if="shown.url"
                     :src="shown.url"
                     :alt="t('viewer.pageViewer.pageAlt', { page: index + 1 })"
                     class="block size-full max-w-none bg-white shadow-2xl transition-[filter] duration-200"
@@ -583,6 +626,17 @@ const zoomOptions: { mode: ViewerZoom; label: string; key: string }[] = [
                     }"
                     :data-full="!shown.placeholder"
                     draggable="false"
+                  />
+                  <canvas
+                    v-else
+                    ref="canvas"
+                    :width="shown.pixelWidth"
+                    :height="shown.pixelHeight"
+                    role="img"
+                    :aria-label="t('viewer.pageViewer.pageAlt', { page: index + 1 })"
+                    class="block size-full max-w-none bg-white shadow-2xl"
+                    :class="{ 'opacity-50': page?.markedForDeletion }"
+                    :data-full="!shown.placeholder"
                   />
                   <AnnotationLayer
                     :annotations="pageAnnotations"
