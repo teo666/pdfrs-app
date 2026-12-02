@@ -248,6 +248,8 @@ export interface EditorApi {
   refreshOutline(id: DocumentId): Promise<void>
   refreshPermissions(id: DocumentId): Promise<void>
   openViewer(page: PageId): void
+  selectedPages(): PageId[]
+  clearSelection(): void
 }
 
 /**
