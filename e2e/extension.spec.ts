@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium, expect, test } from '@playwright/test'
 
+import { removeFilePickers } from './fixtures'
+
 // The extension as built by `pnpm build:extension`, loaded into Chromium:
 // its page must run the whole editor - wasm, workers - under the
 // extension's content security policy.
@@ -24,6 +26,8 @@ test('the extension opens the editor, which opens a PDF', async () => {
     locale: 'it-IT',
     args: [`--disable-extensions-except=${unpacked}`, `--load-extension=${unpacked}`],
   })
+  // Extension pages have the File System Access API: the test opens through the <input>.
+  await context.addInitScript(removeFilePickers)
   try {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
     const id = new URL(worker.url()).host

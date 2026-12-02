@@ -3,7 +3,8 @@ import { PdfEditor, type DocumentId, type PageId, type PdfDocument } from 'pdfrs
 
 import { t } from '@/i18n'
 import { describeError } from '@/lib/errors'
-import { detectKind, downloadBytes, pdfFileName, readFile } from '@/lib/files'
+import type { OpenedFile } from '@/lib/fileAccess'
+import { detectKind, readFile } from '@/lib/files'
 
 import type { Preferences } from './preferences'
 import type {
@@ -12,6 +13,7 @@ import type {
   EditorApi,
   EditorContext,
   Notice,
+  RegisterOptions,
   ToolId,
 } from './types'
 
@@ -84,8 +86,8 @@ export function createCore(prefs: Preferences) {
     error.value = describeError(err)
   }
 
-  function notify(message: string, action?: Notice['action']) {
-    notice.value = { message, action }
+  function notify(message: string, action?: Notice['action'], warning = false) {
+    notice.value = { message, action, ...(warning ? { warning } : {}) }
     clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => (notice.value = null), NOTICE_MS)
   }
@@ -117,6 +119,8 @@ export function createCore(prefs: Preferences) {
     state.canRedo = doc.canRedo()
     state.history = doc.history()
     state.hasPendingChanges = doc.hasPendingChanges()
+    state.unsaved = inner.neverSaved || doc.hasUnsavedChanges()
+    state.fileName = inner.handle?.name ?? null
     api.syncAnnotations(state, inner)
     api.syncPhotoPages(state, inner)
     if (doc.getBytes() !== inner.baseline) {
@@ -145,10 +149,12 @@ export function createCore(prefs: Preferences) {
   }
 
   /** Starts tracking a document the editor just created. */
-  function register(id: DocumentId, name: string) {
+  function register(id: DocumentId, name: string, options: RegisterOptions = {}) {
     const doc = editor.getDocument(id)
     internals.set(id, {
       doc,
+      handle: options.handle ?? null,
+      neverSaved: options.derived ?? false,
       baseline: doc.getBytes(),
       urls: new Set(),
       requested: new Set(),
@@ -168,6 +174,8 @@ export function createCore(prefs: Preferences) {
       canUndo: false,
       canRedo: false,
       hasPendingChanges: false,
+      unsaved: false,
+      fileName: null,
       previews: {},
       previewCount: 0,
       baselineVersion: 0,
@@ -189,10 +197,29 @@ export function createCore(prefs: Preferences) {
     sync(id)
   }
 
-  async function openFiles(files: File[]) {
+  /** The open document saved to the same file as `handle`, if any. */
+  async function openedFrom(handle: FileSystemFileHandle): Promise<DocumentId | null> {
+    for (const [id, inner] of internals) {
+      if (inner.handle && (await inner.handle.isSameEntry(handle).catch(() => false))) return id
+    }
+    return null
+  }
+
+  /**
+   * Opens PDFs and JPEGs. A PDF that comes with its handle (picker, drop,
+   * "Apri con") is saved back to it; a file already open is not opened
+   * twice: its document is picked instead.
+   */
+  async function openFiles(files: (OpenedFile | File)[]) {
     loading.value += files.length
-    for (const file of files) {
+    for (const item of files) {
+      const { file, handle } = item instanceof File ? { file: item, handle: undefined } : item
       try {
+        const open = handle ? await openedFrom(handle) : null
+        if (open !== null) {
+          select(open)
+          continue
+        }
         const bytes = await readFile(file)
         const kind = detectKind(bytes)
         if (!kind) throw new Error(t('store.errors.notPdfOrJpeg', { name: file.name }))
@@ -200,7 +227,8 @@ export function createCore(prefs: Preferences) {
           kind === 'pdf'
             ? await editor.addDocument(bytes)
             : await editor.addImage(bytes, imagePageOptions())
-        register(id, file.name)
+        // Saving a photo's document in place would put a PDF in the JPEG.
+        register(id, file.name, kind === 'pdf' && handle ? { handle } : {})
         activeId.value ??= id
       } catch (err) {
         report(err)
@@ -283,11 +311,6 @@ export function createCore(prefs: Preferences) {
 
   const commit = () => runBusy((doc) => doc.commit())
 
-  const download = () =>
-    runBusy(async (doc, state) => {
-      downloadBytes(await doc.exportBytes(), pdfFileName(state.name))
-    })
-
   function dismissError() {
     error.value = null
   }
@@ -317,5 +340,5 @@ export function createCore(prefs: Preferences) {
     edit,
     runBusy,
   }
-  return { ctx, dismissNotice, openFiles, rename, close, commit, download, dismissError }
+  return { ctx, dismissNotice, openFiles, rename, close, commit, dismissError }
 }

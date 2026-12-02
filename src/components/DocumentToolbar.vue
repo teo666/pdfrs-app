@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import AppButton from './AppButton.vue'
 import IconButton from './IconButton.vue'
 import InlineRename from './InlineRename.vue'
+import { canSaveToFiles } from '@/lib/fileAccess'
 import { pickFiles } from '@/lib/files'
 import { useEditorStore, type DocumentState } from '@/stores/editor'
 
@@ -14,6 +15,10 @@ const store = useEditorStore()
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const mod = isMac ? '⌘' : 'Ctrl+'
+/** The browser writes files: "Salva" and "Salva come…" take the place of "Scarica". */
+const saving = canSaveToFiles()
+const saveShortcut = `${mod}S`
+const saveAsShortcut = isMac ? '⇧⌘S' : 'Ctrl+Shift+S'
 
 /** The title is being edited in place. */
 const renaming = ref(false)
@@ -83,6 +88,7 @@ const summary = computed(() => {
         <span v-if="doc.hasPendingChanges" class="text-warning">{{
           t('app.toolbar.pending')
         }}</span>
+        <span v-if="doc.unsaved" data-unsaved> {{ t('app.toolbar.unsaved') }}</span>
       </p>
     </div>
 
@@ -132,7 +138,31 @@ const summary = computed(() => {
       >
         {{ t('app.toolbar.apply') }}
       </AppButton>
+      <template v-if="saving">
+        <AppButton
+          icon="save"
+          :title="t('app.toolbar.saveAsTitle', { shortcut: saveAsShortcut })"
+          :disabled="doc.busy"
+          @click="store.saveAs()"
+        >
+          {{ t('app.toolbar.saveAs') }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          icon="save"
+          :title="
+            doc.fileName
+              ? t('app.toolbar.saveTitle', { file: doc.fileName, shortcut: saveShortcut })
+              : t('app.toolbar.saveAsTitle', { shortcut: saveShortcut })
+          "
+          :disabled="doc.busy"
+          @click="store.save()"
+        >
+          {{ t('app.toolbar.save') }}
+        </AppButton>
+      </template>
       <AppButton
+        v-else
         variant="primary"
         icon="download"
         :title="t('app.toolbar.downloadTitle')"

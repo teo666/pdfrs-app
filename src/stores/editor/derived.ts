@@ -81,7 +81,7 @@ export function createDerived(ctx: EditorContext) {
       // The merged outline gets one branch per document, under its name.
       const titles = states.map((state) => state.name.replace(/\.(pdf|jpe?g)$/i, ''))
       const mergedId = await editor.mergeDocuments(ids, { applyPending: true, titles })
-      register(mergedId, t('store.names.merged', { n: ids.length }))
+      register(mergedId, t('store.names.merged', { n: ids.length }), { derived: true })
       mergePicks.value = []
       if (activeTool.value === 'merge') activeTool.value = null
       select(mergedId)
@@ -142,7 +142,7 @@ export function createDerived(ctx: EditorContext) {
         imposition.kind === 'nup'
           ? t('store.names.nup', { base, n: perSheet(imposition.options.layout) })
           : t('store.names.booklet', { base })
-      register(id, name)
+      register(id, name, { derived: true })
       activeTool.value = null
       select(id)
       notify(t('store.notices.created', { name }), {
@@ -199,7 +199,11 @@ export function createDerived(ctx: EditorContext) {
       const ids: DocumentId[] = []
       for (const [index, pages] of pageParts.entries()) {
         const id = await editor.extractPages(state.id, pages)
-        register(id, t('store.names.part', { base, index: index + 1, total: pageParts.length }))
+        register(
+          id,
+          t('store.names.part', { base, index: index + 1, total: pageParts.length }),
+          { derived: true },
+        )
         ids.push(id)
       }
       activeTool.value = null
@@ -217,7 +221,7 @@ export function createDerived(ctx: EditorContext) {
       if (pages.length === 0) return
       const id = await editor.extractPages(state.id, pages)
       const name = t('store.names.extracted', { base: state.name.replace(/\.(pdf|jpe?g)$/i, '') })
-      register(id, name)
+      register(id, name, { derived: true })
       notify(t('store.notices.extracted', { name }, pages.length), {
         label: t('store.actions.open'),
         run: () => select(id),
@@ -252,7 +256,7 @@ export function createDerived(ctx: EditorContext) {
     runBusy(async (_doc, state) => {
       const id = await editor.protectDocument(state.id, password, options)
       const name = t('store.names.protected', { base: baseName(state.name) })
-      register(id, name)
+      register(id, name, { derived: true })
       activeTool.value = null
       select(id)
       notify(t('store.notices.protected', { name }), {
@@ -274,7 +278,7 @@ export function createDerived(ctx: EditorContext) {
         return
       }
       const name = t('store.names.compressed', { base: baseName(state.name) })
-      register(result.id, name)
+      register(result.id, name, { derived: true })
       select(result.id)
       notify(
         t('store.notices.compressed', {
@@ -298,7 +302,7 @@ export function createDerived(ctx: EditorContext) {
       try {
         const id = await editor.unlockDocument(state.id, password)
         const name = t('store.names.unlocked', { base: baseName(state.name) })
-        register(id, name)
+        register(id, name, { derived: true })
         select(id)
         notify(t('store.notices.unlocked', { name }), {
           label: t('store.actions.backToProtected'),

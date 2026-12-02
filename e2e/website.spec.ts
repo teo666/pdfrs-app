@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // The website as GitHub Pages serves it (.github/workflows/pages.yml): built
 // under a sub-path, with its own tags and files, and kept by the service

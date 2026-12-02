@@ -19,6 +19,7 @@ export default {
     locked: 'Protégé par mot de passe',
     lockedTitle: '{name} (protégé par mot de passe)',
     pending: 'Modifications non appliquées',
+    unsavedTitle: 'Non enregistré',
     rename: 'Renommer {name}',
     renameHint: 'Renommer (ou double-cliquez sur le nom)',
     close: 'Fermer {name}',
@@ -53,6 +54,12 @@ export default {
     download: 'Télécharger',
     downloadTitle:
       'Télécharger le PDF avec les modifications, y compris celles qui ne sont pas encore appliquées',
+    save: 'Enregistrer',
+    /** On the save button, when the document has a file. */
+    saveTitle: 'Enregistrer dans « {file} » ({shortcut})',
+    saveAs: 'Enregistrer sous…',
+    saveAsTitle: 'Enregistrer dans un fichier de votre choix ({shortcut})',
+    unsaved: '· non enregistré',
     selectionActions: 'Actions sur les pages sélectionnées',
     selected: '1 page sélectionnée | {n} pages sélectionnées',
     selectAll: 'Tout sélectionner',

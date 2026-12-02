@@ -16,6 +16,7 @@ export default {
     invalidJpeg: 'JPEG non valide : {detail}',
     imageDecode: 'impossible de décoder l’image',
     imageDraw: 'impossible de dessiner l’image',
+    cannotWrite: 'Impossible d’écrire dans « {name} » : le fichier n’a pas été enregistré',
   },
   /** What just happened, as the notice at the bottom says it. */
   notices: {
@@ -35,12 +36,14 @@ export default {
     /** `before`/`after`: the file's size, formatted. */
     compressed: '« {name} » créé : de {before} à {after} (−{percent} %)',
     nothingToCompress: 'Aucune image ne s’allège à ce niveau : le fichier reste tel quel',
+    saved: 'Enregistré dans « {name} »',
   },
   /** The buttons on the notices. */
   actions: {
     open: 'Ouvrir',
     backToOriginal: 'Revenir à l’original',
     backToProtected: 'Revenir au document protégé',
+    saveAs: 'Enregistrer sous…',
   },
   /** Names given to the documents and files the app makes. */
   names: {
