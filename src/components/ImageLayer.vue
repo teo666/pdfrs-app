@@ -2,7 +2,15 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { normalize, resizeBox, snapAngle, unrotate, type ResizeMode } from '@/lib/box'
+import {
+  knobAngleOffset,
+  knobPlacement,
+  normalize,
+  resizeBox,
+  snapAngle,
+  unrotate,
+  type ResizeMode,
+} from '@/lib/box'
 import type { PlacementView } from '@/stores/editor'
 
 /**
@@ -59,14 +67,8 @@ function clip(placement: PlacementView) {
   return `polygon(${points.join(', ')})`
 }
 
-/**
- * Where the turning knob goes: above the image, or - where the viewer's own
- * bars would cover it - inside a big image near its top, or below one at
- * the top of the page.
- */
-const knobAt = (placement: PlacementView): 'above' | 'inside' | 'below' =>
-  placement.height > 0.5 ? 'inside' : placement.y < 0.12 ? 'below' : 'above'
-const knobBelow = (placement: PlacementView) => knobAt(placement) === 'below'
+/** Where the turning knob goes (see knobPlacement in lib/box.ts). */
+const knobAt = (placement: PlacementView) => knobPlacement(placement)
 
 const movable = (placement: PlacementView) =>
   interactive && !placement.removed && placement.sharedPages.length === 0 && pageWidth > 0
@@ -126,7 +128,7 @@ function startDrag(
       // the page's own pending rotation, which the layer already has.
       const angle =
         (Math.atan2(move.clientY - centre.y, move.clientX - centre.x) * 180) / Math.PI +
-        (knobBelow(placement) ? -90 : 90)
+        knobAngleOffset(knobAt(placement))
       const target = normalize(snapAngle(normalize(angle - rotation), move.shiftKey))
       draft.value = { id: placement.id, ...box, rotation: normalize(target - placement.rotation) }
     } else if (mode === 'move') {

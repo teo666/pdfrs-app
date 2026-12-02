@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { pointOnPage, resizeBox, type PageBox } from '@/lib/box'
+import { knobAngleOffset, knobPlacement, pointOnPage, resizeBox, type PageBox } from '@/lib/box'
 
 const page = { width: 600, height: 800 }
 const close = (a: { x: number; y: number }, b: { x: number; y: number }) => {
@@ -76,5 +76,23 @@ describe('resizeBox', () => {
       expect(bh / bw).toBeCloseTo(h / w)
       close(pointOnPage(bigger, page, { x: bw / 2, y: bh / 2 }), centre)
     }
+  })
+})
+
+describe('knobPlacement', () => {
+  it('above a box as a rule, below one at the top of the page, inside a tall one', () => {
+    expect(knobPlacement({ y: 0.4, height: 0.1 })).toBe('above')
+    expect(knobPlacement({ y: 0.12, height: 0.1 })).toBe('above')
+    expect(knobPlacement({ y: 0.05, height: 0.1 })).toBe('below')
+    expect(knobPlacement({ y: 0, height: 0.2 })).toBe('below')
+    expect(knobPlacement({ y: 0.3, height: 0.6 })).toBe('inside')
+    // A tall box at the top still has room for it inside.
+    expect(knobPlacement({ y: 0, height: 0.8 })).toBe('inside')
+  })
+
+  it('a knob below the centre turns the other way', () => {
+    expect(knobAngleOffset('above')).toBe(90)
+    expect(knobAngleOffset('inside')).toBe(90)
+    expect(knobAngleOffset('below')).toBe(-90)
   })
 })
