@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, reactive, shallowRef, useTemplateRef, watch } from 'vue'
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { PageId } from 'pdfrs-editor'
 
@@ -70,7 +78,8 @@ function rebuildItems() {
   for (const id of new Set([dragged?.source ?? null, focusedPage])) {
     if (id === null || id === undefined) continue
     const index = pages.findIndex((p) => p.id === id)
-    if (index !== -1 && (index < start || index >= end)) list.push({ page: pages[index]!, index, kept: true })
+    if (index !== -1 && (index < start || index >= end))
+      list.push({ page: pages[index]!, index, kept: true })
   }
   items.value = list
 }
@@ -115,13 +124,19 @@ function measure() {
   const rowGap = parseFloat(style.rowGap) || 0
   const rowHeight = card.offsetHeight + rowGap
   const outerStyle = getComputedStyle(outerEl)
-  padding = { top: parseFloat(outerStyle.paddingTop) || 0, bottom: parseFloat(outerStyle.paddingBottom) || 0 }
+  padding = {
+    top: parseFloat(outerStyle.paddingTop) || 0,
+    bottom: parseFloat(outerStyle.paddingBottom) || 0,
+  }
   const now = geometry.value
   if (!now || now.columns !== columns || now.rowHeight !== rowHeight || now.rowGap !== rowGap) {
     // Another size or width moves every row: the page at the top of the
     // screen stays there (what the browser's scroll anchoring did when all
     // the cards were in the DOM).
-    const anchor = now && scroller ? Math.max(0, Math.floor((scroller.scrollTop - gridTop()) / now.rowHeight)) * now.columns : 0
+    const anchor =
+      now && scroller
+        ? Math.max(0, Math.floor((scroller.scrollTop - gridTop()) / now.rowHeight)) * now.columns
+        : 0
     geometry.value = { columns, rowHeight, rowGap }
     if (now && scroller && anchor > 0) {
       // Once the box has its new height: set before, the scroll would be cut
@@ -341,7 +356,9 @@ async function animateReorder(lo: number, hi: number, apply: () => void) {
   const ids = props.doc.pages.slice(lo, hi + 1).map((p) => p.id)
   const first = new Map<HTMLElement, DOMRect>()
   for (const id of ids) {
-    const card = container.querySelector<HTMLElement>(`:scope > article[data-page-id="${id}"]:not([data-kept])`)
+    const card = container.querySelector<HTMLElement>(
+      `:scope > article[data-page-id="${id}"]:not([data-kept])`,
+    )
     if (!card) continue
     const rect = card.getBoundingClientRect()
     if (rect.top > viewport.bottom) break // row-major order: everything after is below too
@@ -381,61 +398,64 @@ async function animateReorder(lo: number, hi: number, apply: () => void) {
         : undefined
     "
   >
-  <div
-    ref="grid"
-    class="relative grid grid-cols-[repeat(auto-fill,minmax(min(var(--card-min),100%),1fr))] gap-4.5 @max-md:gap-3"
-    :style="{
-      '--card-min': `${store.thumbSize}px`,
-      transform: geometry && range.firstRow ? `translateY(${range.firstRow * geometry.rowHeight}px)` : undefined,
-    }"
-    @dragleave.self="onGridLeave"
-    @focusin="onFocusIn"
-    @focusout="onFocusOut"
-  >
-    <!--
+    <div
+      ref="grid"
+      class="relative grid grid-cols-[repeat(auto-fill,minmax(min(var(--card-min),100%),1fr))] gap-4.5 @max-md:gap-3"
+      :style="{
+        '--card-min': `${store.thumbSize}px`,
+        transform:
+          geometry && range.firstRow
+            ? `translateY(${range.firstRow * geometry.rowHeight}px)`
+            : undefined,
+      }"
+      @dragleave.self="onGridLeave"
+      @focusin="onFocusIn"
+      @focusout="onFocusOut"
+    >
+      <!--
       v-memo: a card whose page object, position and busy state are unchanged
       reuses its previous vnode, so after a move Vue only diffs the cards that
       actually shifted instead of all of them. (`page` keeps its identity when
       unchanged, see sync() in the store; thumbnails are read inside the card.)
     -->
-    <PageCard
-      v-for="{ page, index, kept } in items"
-      :key="page.id"
-      v-memo="[
-        page,
-        index,
-        kept,
-        doc.busy,
-        doc.previews,
-        doc.selection,
-        doc.annotations,
-        doc.splitParts,
-        doc.imagePlacements,
-      ]"
-      :page="page"
-      :position="index + 1"
-      :previews="doc.previews"
-      :selection="doc.selection"
-      :annotations="doc.annotations"
-      :split-parts="doc.splitParts"
-      :image-placements="doc.imagePlacements"
-      :disabled="doc.busy"
-      :data-kept="kept || undefined"
-      :class="kept ? 'pointer-events-none !absolute top-0 -left-[99999px]' : undefined"
-      :draggable="!doc.busy"
-      @dragstart="onDragStart($event, page.id)"
-      @dragover="onDragOver($event, index, page.id)"
-      @drop="onDrop"
-      @dragend="onDragEnd"
-      @rotate="store.rotate(page.id, $event)"
-      @reset-rotation="store.resetRotation(page.id)"
-      @toggle-delete="store.toggleDelete(page.id)"
-      @need-preview="store.requestPreview(doc.id, page.id)"
-      @open="store.openViewer(page.id)"
-      @pick="onPick($event, page.id)"
-      @check="store.selectPage(page.id, $event ? 'range' : 'toggle')"
-    />
-    <DropIndicator :state="indicator" />
-  </div>
+      <PageCard
+        v-for="{ page, index, kept } in items"
+        :key="page.id"
+        v-memo="[
+          page,
+          index,
+          kept,
+          doc.busy,
+          doc.previews,
+          doc.selection,
+          doc.annotations,
+          doc.splitParts,
+          doc.imagePlacements,
+        ]"
+        :page="page"
+        :position="index + 1"
+        :previews="doc.previews"
+        :selection="doc.selection"
+        :annotations="doc.annotations"
+        :split-parts="doc.splitParts"
+        :image-placements="doc.imagePlacements"
+        :disabled="doc.busy"
+        :data-kept="kept || undefined"
+        :class="kept ? 'pointer-events-none !absolute top-0 -left-[99999px]' : undefined"
+        :draggable="!doc.busy"
+        @dragstart="onDragStart($event, page.id)"
+        @dragover="onDragOver($event, index, page.id)"
+        @drop="onDrop"
+        @dragend="onDragEnd"
+        @rotate="store.rotate(page.id, $event)"
+        @reset-rotation="store.resetRotation(page.id)"
+        @toggle-delete="store.toggleDelete(page.id)"
+        @need-preview="store.requestPreview(doc.id, page.id)"
+        @open="store.openViewer(page.id)"
+        @pick="onPick($event, page.id)"
+        @check="store.selectPage(page.id, $event ? 'range' : 'toggle')"
+      />
+      <DropIndicator :state="indicator" />
+    </div>
   </div>
 </template>

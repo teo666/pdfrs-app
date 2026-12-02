@@ -51,7 +51,8 @@ export function visibleRange(
 ): GridRange {
   const columns = Math.max(1, geometry.columns)
   const rows = Math.ceil(count / columns)
-  if (rows === 0 || geometry.rowHeight <= 0) return { start: 0, end: Math.min(count, INITIAL_CARDS), firstRow: 0 }
+  if (rows === 0 || geometry.rowHeight <= 0)
+    return { start: 0, end: Math.min(count, INITIAL_CARDS), firstRow: 0 }
   const firstVisible = Math.floor(viewport.top / geometry.rowHeight)
   const lastVisible = Math.floor((viewport.top + viewport.height) / geometry.rowHeight)
   const firstRow = Math.min(rows - 1, Math.max(0, firstVisible - overscan))

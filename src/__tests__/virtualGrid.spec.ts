@@ -40,7 +40,11 @@ describe('virtual page grid', () => {
   })
 
   it('mounts a whole small document, and a first screenful before it is measured', () => {
-    expect(visibleRange(12, geometry, { top: 0, height: 840 })).toEqual({ start: 0, end: 12, firstRow: 0 })
+    expect(visibleRange(12, geometry, { top: 0, height: 840 })).toEqual({
+      start: 0,
+      end: 12,
+      firstRow: 0,
+    })
     expect(visibleRange(500, { ...geometry, rowHeight: 0 }, { top: 0, height: 840 })).toEqual({
       start: 0,
       end: INITIAL_CARDS,
