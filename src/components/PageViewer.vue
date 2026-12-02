@@ -6,12 +6,15 @@ import type { AnnotationId, PageId, TextContent } from 'pdfrs-editor'
 import AnnotationBar from './AnnotationBar.vue'
 import AnnotationLayer from './AnnotationLayer.vue'
 import AppIcon from './AppIcon.vue'
+import CropBar from './CropBar.vue'
+import CropLayer from './CropLayer.vue'
 import ImageLayer from './ImageLayer.vue'
 import PdfImageBar from './PdfImageBar.vue'
 import PhotoPageBar from './PhotoPageBar.vue'
 import SignaturePanel from './SignaturePanel.vue'
 import TextEditPanel from './TextEditPanel.vue'
 import ViewerHeader from './ViewerHeader.vue'
+import { useCropDraft } from '@/composables/useCropDraft'
 import { usePageRender } from '@/composables/usePageRender'
 import { usePdfImageSelection } from '@/composables/usePdfImageSelection'
 import { usePendingPlacement } from '@/composables/usePendingPlacement'
@@ -78,6 +81,31 @@ const { shown, error, box, zoom, setZoom } = usePageRender(props, {
 })
 const { placeSignature } = usePendingPlacement(props, shown, selectedAnnotation)
 
+// --- Cropping ------------------------------------------------------------
+
+const {
+  rect: cropRect,
+  scope: cropScope,
+  changed: cropChanged,
+  selected: cropSelected,
+  shown: cropShown,
+  apply: applyCrop,
+  cancel: cancelCrop,
+  nudge: nudgeCrop,
+} = useCropDraft(props)
+
+// The crop box takes the page over: nothing else stays selected under it.
+watch(
+  () => store.cropping,
+  (cropping) => {
+    if (!cropping) return
+    selectedAnnotation.value = null
+    selectedPlacement.value = null
+    signing.value = false
+  },
+  { immediate: true },
+)
+
 // --- Editing a text already placed ----------------------------------------
 
 const editingText = ref(false)
@@ -110,6 +138,33 @@ function onKeyDown(event: KeyboardEvent) {
     return
   }
   if (event.altKey) return
+  if (store.cropping) {
+    // Arrows move the crop box (Shift: further); Enter applies it - except
+    // on a button of its own bar, which does what it says.
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    }
+    const arrow = arrows[event.key]
+    if (arrow && shown.value) {
+      event.preventDefault()
+      const step = event.shiftKey ? 10 : 1
+      nudgeCrop(
+        arrow[0] * step,
+        arrow[1] * step,
+        { width: shown.value.width * zoom.value, height: shown.value.height * zoom.value },
+        rotation.value,
+      )
+      return
+    }
+    if (event.key === 'Enter' && !(event.target as HTMLElement | null)?.closest('[data-crop-bar]')) {
+      event.preventDefault()
+      void applyCrop()
+      return
+    }
+  }
   if ((event.key === 'Delete' || event.key === 'Backspace') && selectedAnnotation.value !== null) {
     event.preventDefault()
     removeSelectedAnnotation()
@@ -142,7 +197,8 @@ function onKeyDown(event: KeyboardEvent) {
 // reflects it. With a signature selected, Esc first just deselects it.
 function onCancel(event: Event) {
   event.preventDefault()
-  if (editingText.value) editingText.value = false
+  if (store.cropping) cancelCrop()
+  else if (editingText.value) editingText.value = false
   else if (selectedAnnotation.value !== null) selectedAnnotation.value = null
   else if (selectedPlacement.value !== null) selectedPlacement.value = null
   else store.closeViewer()
@@ -156,6 +212,7 @@ onMounted(() => {
 // the card that opened it.
 onBeforeUnmount(() => {
   dialog.value?.close()
+  store.cropping = false
 })
 </script>
 
@@ -254,6 +311,13 @@ onBeforeUnmount(() => {
                     @select="selectPlacement"
                     @move="(id, box, turn) => store.moveImage(id, box, turn)"
                   />
+                  <CropLayer
+                    v-if="store.cropping"
+                    v-model:rect="cropRect"
+                    :rotation="rotation"
+                    :page-width="shown.width * zoom"
+                    :page-height="shown.height * zoom"
+                  />
                 </div>
               </div>
               <p v-else-if="error" class="text-white/80">{{ error }}</p>
@@ -269,9 +333,22 @@ onBeforeUnmount(() => {
           <!-- A photo's page: A4, Letter or its own size; and the default for the next ones. -->
           <PhotoPageBar :doc="doc" :page-id="pageId" />
 
+          <!-- Cropping: to which pages, apply, cancel. -->
+          <CropBar
+            v-if="store.cropping"
+            v-model:scope="cropScope"
+            :doc="doc"
+            :page-id="pageId"
+            :changed="cropChanged"
+            :selected-count="cropSelected.length"
+            :shown-count="cropShown.length"
+            @apply="applyCrop"
+            @cancel="cancelCrop"
+          />
+
           <!-- What applies to the selected signature: this page, or all of them. -->
           <AnnotationBar
-            v-if="selected"
+            v-else-if="selected"
             :selected="selected"
             :signing="signing"
             @edit-text="startEditingText"
@@ -281,7 +358,7 @@ onBeforeUnmount(() => {
 
         <!-- The selected image of the PDF: remove it here or everywhere, put it back, download it. -->
         <PdfImageBar
-          v-if="placement && placementImage && !selected"
+          v-if="placement && placementImage && !selected && !store.cropping"
           :placement="placement"
           :placement-image="placementImage"
           @remove="removeSelectedImage"

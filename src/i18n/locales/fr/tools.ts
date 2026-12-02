@@ -34,6 +34,7 @@ export default {
     },
     watermark: { label: 'Filigrane', hint: 'Filigrane : un texte, comme « BROUILLON », sur toutes les pages ou sur celles sélectionnées' },
     pageNumbers: { label: 'Numéros', hint: 'Numéros de page, en-têtes et pieds de page' },
+    crop: { label: 'Rogner', hint: 'Rogner les pages : à la main, ou en retirant les marges blanches' },
     merge: { label: 'Fusionner', hint: 'Fusionner plusieurs documents en un seul' },
     split: { label: 'Diviser', hint: 'Diviser le document en plusieurs parties' },
     nup: {
@@ -79,6 +80,7 @@ export default {
       outline: 'Table des matières',
       watermark: 'Filigrane',
       pageNumbers: 'Numéros de page',
+      crop: 'Rogner les pages',
     },
     close: 'Fermer le panneau',
     locked: '« {name} » est protégé par mot de passe : déverrouillez-le pour utiliser cet outil.',
@@ -142,6 +144,22 @@ export default {
     skipFirst: 'Ignorer la première page (elle compte, mais reste sans numéro)',
     preview: 'Aperçu sur la première page',
     submit: 'Appliquer',
+  },
+  crop: {
+    intro:
+      'Le rognage ne montre qu’une partie de la page. Il s’applique tout de suite, et Annuler le retire ; ce qui est en dehors reste dans le fichier, et « Rétablir » montre de nouveau la page entière.',
+    noDocument: 'Ouvrez un document pour rogner ses pages.',
+    manual: 'À la main',
+    manualHint: 'La page s’ouvre avec un cadre : faites glisser les côtés et les coins, puis Appliquer (Entrée).',
+    manualButton: 'Rogner à la main',
+    margins: 'Marges blanches',
+    marginsHint: 'Trouve le contenu de chaque page et coupe le blanc autour, même sur les numérisations.',
+    padding: 'Marge à garder (mm)',
+    uniform: 'Même cadre pour toutes les pages',
+    uniformHint: 'Toutes les pages gardent la même taille : pratique pour les livres et les livrets.',
+    removeMargins: 'Retirer les marges blanches',
+    cropped: '1 page rognée | {n} pages rognées',
+    reset: 'Rétablir les pages entières',
   },
 
   watermark: {

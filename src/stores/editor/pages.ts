@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type {
+  CropRect,
   ImageAsset,
   ImageWatermarkOptions,
   PageId,
@@ -166,6 +167,52 @@ export function createPages(ctx: EditorContext) {
       notify(t('store.notices.pageLabels', pages.length - (options.skipFirst ? 1 : 0)))
     })
 
+  // --- Crops ----------------------------------------------------------------
+  //
+  // Applied to the document at once, each one undoable step, like a
+  // watermark: the thumbnails come out cropped, and the pending signatures
+  // keep their place on the paper. A crop only narrows what shows.
+
+  /** The pages a tool works on: the selected ones, or every page shown. */
+  function toolPages(state: DocumentState): PageId[] {
+    const selected = selectedPages()
+    return selected.length > 0
+      ? selected
+      : state.pages.filter((p) => !p.markedForDeletion).map((p) => p.id)
+  }
+
+  /** Crops `pages` to `rect`: fractions of each page as it shows now, from its top-left corner. */
+  const cropPages = (pages: PageId[], rect: CropRect) =>
+    runBusy(async (doc) => {
+      if (pages.length === 0) return
+      await doc.cropPages(pages, rect)
+      notify(t('store.notices.cropped', pages.length))
+    })
+
+  /**
+   * Takes the white margins away from the selected pages, or every page
+   * shown: each cropped to what's drawn on it, `paddingMm` around it;
+   * `uniform`, one box for them all (the union), so they stay one size.
+   */
+  const cropToContent = (options: { paddingMm: number; uniform: boolean }) =>
+    runBusy(async (doc, state) => {
+      const count = await doc.cropToContent(toolPages(state), {
+        padding: Math.max(0, options.paddingMm) * POINTS_PER_MM,
+        uniform: options.uniform,
+      })
+      notify(count > 0 ? t('store.notices.cropped', count) : t('store.notices.nothingToCrop'))
+    })
+
+  /** Shows `pages` whole again (default: the selected ones, or every page shown) - those cropped. */
+  const resetCrop = (pages?: PageId[]) =>
+    runBusy(async (doc, state) => {
+      const targets = pages ?? toolPages(state)
+      const boxes = state.pageBoxes
+      const count = boxes ? targets.filter((page) => boxes[page]?.crop).length : targets.length
+      await doc.resetCrop(targets)
+      if (count > 0) notify(t('store.notices.uncropped', count))
+    })
+
   /**
    * Adds the pages of PDF/JPEG files to the active document: after the last
    * selected page if there's a selection, otherwise at the end.
@@ -272,6 +319,9 @@ export function createPages(ctx: EditorContext) {
     addImageWatermark,
     addPageLabels,
     insertFiles,
+    cropPages,
+    cropToContent,
+    resetCrop,
     selectedPages,
     selectPage,
     selectAll,

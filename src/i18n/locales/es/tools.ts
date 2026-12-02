@@ -27,6 +27,7 @@ export default {
     },
     watermark: { label: 'Marca de agua', hint: 'Marca de agua: un texto, como «BORRADOR», en todas las páginas o en las seleccionadas' },
     pageNumbers: { label: 'Números', hint: 'Números de página, encabezados y pies de página' },
+    crop: { label: 'Recortar', hint: 'Recorta las páginas: a mano, o quitando los márgenes blancos' },
     merge: { label: 'Unir', hint: 'Unir varios documentos en uno' },
     split: { label: 'Dividir', hint: 'Dividir el documento en varias partes' },
     nup: {
@@ -72,6 +73,7 @@ export default {
       outline: 'Índice del documento',
       watermark: 'Marca de agua',
       pageNumbers: 'Números de página',
+      crop: 'Recortar las páginas',
     },
     close: 'Cerrar el panel',
     locked: '«{name}» está protegido con contraseña: desbloquéalo para usar esta herramienta.',
@@ -135,6 +137,22 @@ export default {
     skipFirst: 'Saltar la primera página (cuenta, pero queda sin número)',
     preview: 'Vista previa en la primera página',
     submit: 'Aplicar',
+  },
+  crop: {
+    intro:
+      'El recorte deja ver solo una parte de la página. Se aplica al momento, y Deshacer lo quita; lo que queda fuera sigue en el archivo, y «Restablecer» vuelve a mostrar la página entera.',
+    noDocument: 'Abre un documento para recortar sus páginas.',
+    manual: 'A mano',
+    manualHint: 'La página se abre con un recuadro: arrastra lados y esquinas, luego Aplicar (Intro).',
+    manualButton: 'Recortar a mano',
+    margins: 'Márgenes blancos',
+    marginsHint: 'Encuentra el contenido de cada página y corta el blanco alrededor, también en los escaneos.',
+    padding: 'Margen que dejar (mm)',
+    uniform: 'El mismo recuadro para todas las páginas',
+    uniformHint: 'Todas las páginas quedan del mismo tamaño: útil para libros y folletos.',
+    removeMargins: 'Quitar los márgenes blancos',
+    cropped: '1 página recortada | {n} páginas recortadas',
+    reset: 'Restablecer las páginas enteras',
   },
 
   watermark: {

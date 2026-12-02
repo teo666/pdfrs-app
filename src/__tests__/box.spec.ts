@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { knobAngleOffset, knobPlacement, pointOnPage, resizeBox, type PageBox } from '@/lib/box'
+import {
+  knobAngleOffset,
+  knobPlacement,
+  moveRect,
+  pointOnPage,
+  resizeBox,
+  resizeCrop,
+  type PageBox,
+} from '@/lib/box'
 
 const page = { width: 600, height: 800 }
 const close = (a: { x: number; y: number }, b: { x: number; y: number }) => {
@@ -94,5 +102,63 @@ describe('knobPlacement', () => {
     expect(knobAngleOffset('above')).toBe(90)
     expect(knobAngleOffset('inside')).toBe(90)
     expect(knobAngleOffset('below')).toBe(-90)
+  })
+})
+
+describe('resizeCrop', () => {
+  const whole = { x: 0, y: 0, width: 1, height: 1 }
+  /** The same numbers, give or take rounding. */
+  const near = (values: Record<string, number>) =>
+    Object.fromEntries(
+      Object.entries(values).map(([key, value]) => [key, expect.closeTo(value, 6)]),
+    )
+
+  it('a side moves only its own edge, the opposite one stays', () => {
+    expect(resizeCrop(whole, 'w', { x: 60, y: 999 }, page)).toMatchObject(
+      near({ x: 0.1, y: 0, width: 0.9, height: 1 }),
+    )
+    expect(resizeCrop(whole, 'n', { x: 999, y: 80 }, page)).toMatchObject(
+      near({ x: 0, y: 0.1, width: 1, height: 0.9 }),
+    )
+    expect(resizeCrop(whole, 'e', { x: -60, y: 0 }, page)).toMatchObject(near({ x: 0, width: 0.9 }))
+    expect(resizeCrop(whole, 's', { x: 0, y: -80 }, page)).toMatchObject(
+      near({ y: 0, height: 0.9 }),
+    )
+  })
+
+  it('a corner moves two edges, freely (no proportions kept)', () => {
+    expect(resizeCrop(whole, 'nw', { x: 60, y: 160 }, page)).toMatchObject(
+      near({
+        x: 0.1,
+        y: 0.2,
+        width: 0.9,
+        height: 0.8,
+      }),
+    )
+    expect(resizeCrop(whole, 'se', { x: -120, y: -80 }, page)).toMatchObject(
+      near({
+        x: 0,
+        y: 0,
+        width: 0.8,
+        height: 0.9,
+      }),
+    )
+  })
+
+  it('stays inside the page and never gets too small', () => {
+    const box = { x: 0.2, y: 0.2, width: 0.5, height: 0.5 }
+    expect(resizeCrop(box, 'w', { x: -600, y: 0 }, page)).toMatchObject(near({ x: 0, width: 0.7 }))
+    expect(resizeCrop(box, 'e', { x: 600, y: 0 }, page)).toMatchObject(near({ x: 0.2, width: 0.8 }))
+    const tiny = resizeCrop(box, 'se', { x: -600, y: -800 }, page)
+    expect(tiny.width).toBeGreaterThan(0.02)
+    expect(tiny.height).toBeGreaterThan(0.005)
+  })
+
+  it('moves the whole box, up to the edges', () => {
+    const box = { x: 0.2, y: 0.2, width: 0.5, height: 0.5 }
+    expect(moveRect(box, { x: 0.1, y: -0.1 })).toMatchObject(
+      near({ x: 0.3, y: 0.1, width: 0.5, height: 0.5 }),
+    )
+    expect(moveRect(box, { x: 1, y: -1 })).toMatchObject(near({ x: 0.5, y: 0 }))
   })
 })

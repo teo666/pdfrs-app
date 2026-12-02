@@ -218,6 +218,26 @@ export function createDocumentData(ctx: EditorContext) {
     }
   }
 
+  // --- Page boxes (crops) -------------------------------------------------------
+
+  /** Reads each page's size and cropped part. */
+  async function refreshPageBoxes(id: DocumentId) {
+    const state = stateOf(id)
+    const inner = internals.get(id)
+    if (!state || !inner || state.locked) return
+    try {
+      const boxes = Object.fromEntries(await inner.doc.getPageBoxes())
+      if (JSON.stringify(boxes) !== JSON.stringify(state.pageBoxes)) state.pageBoxes = boxes
+    } catch (err) {
+      report(err)
+    }
+  }
+
+  /** Makes a document's page boxes available (`pageBoxes`), reading them the first time. */
+  async function loadPageBoxes(id: DocumentId) {
+    if (stateOf(id)?.pageBoxes === null) await refreshPageBoxes(id)
+  }
+
   /** Makes a document's properties available (`metadata`), reading them the first time. */
   async function loadMetadata(id: DocumentId) {
     if (stateOf(id)?.metadata === null) await refreshMetadata(id)
@@ -238,6 +258,8 @@ export function createDocumentData(ctx: EditorContext) {
   return {
     refreshOutline,
     refreshPermissions,
+    refreshPageBoxes,
+    loadPageBoxes,
     refreshImages,
     refreshMetadata,
     loadOutline,

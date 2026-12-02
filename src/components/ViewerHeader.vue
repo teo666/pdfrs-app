@@ -8,7 +8,8 @@ import { useEditorStore, type DocumentState, type ViewerZoom } from '@/stores/ed
 /**
  * The viewer's top bar: which page this is, its pending rotation (a click
  * takes it away) or deletion, and the viewer's switches: the signature
- * panel, the outlines of the PDF's images, the zoom, and closing.
+ * panel, the outlines of the PDF's images, the crop box, the zoom, and
+ * closing.
  */
 defineProps<{
   doc: DocumentState
@@ -83,6 +84,18 @@ const zoomOptions: { mode: ViewerZoom; label: string; key: string }[] = [
     >
       <AppIcon name="images" :size="14" />
       {{ t('viewer.pageViewer.header.images') }}
+    </button>
+
+    <button
+      class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-default disabled:opacity-50"
+      :class="store.cropping ? 'bg-white text-black' : 'bg-white/10 hover:bg-white/20'"
+      :aria-pressed="store.cropping"
+      :title="t('viewer.pageViewer.header.cropTitle')"
+      :disabled="doc.busy"
+      @click="store.cropping = !store.cropping"
+    >
+      <AppIcon name="crop" :size="14" />
+      {{ t('viewer.pageViewer.header.crop') }}
     </button>
 
     <div

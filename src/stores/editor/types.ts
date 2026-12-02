@@ -7,6 +7,7 @@ import type {
   MetadataField,
   OutlineEntry,
   PageAnnotation,
+  PageBoxes,
   PageId,
   PageInfo,
   PdfDocument,
@@ -46,6 +47,7 @@ export type ToolId =
   | 'outline'
   | 'watermark'
   | 'pageNumbers'
+  | 'crop'
 
 /** What an imposition tool makes: several pages per sheet, or a folded booklet. */
 export type Imposition =
@@ -161,6 +163,12 @@ export interface DocumentState {
    * entry by entry, like `annotations`, so a card reads only its own page.
    */
   imagePlacements: Record<PageId, PlacementView[]>
+  /**
+   * Each page's size and the part of it shown, by page id: null until
+   * something asks (`loadPageBoxes`), then kept current. A page with a
+   * `crop` is cropped.
+   */
+  pageBoxes: Record<PageId, PageBoxes> | null
   /** Every step that can be undone or redone, oldest first, the current one marked. */
   history: HistoryEntry[]
   /**
@@ -274,6 +282,7 @@ export interface EditorApi {
   refreshImages(id: DocumentId): Promise<void>
   refreshOutline(id: DocumentId): Promise<void>
   refreshPermissions(id: DocumentId): Promise<void>
+  refreshPageBoxes(id: DocumentId): Promise<void>
   openViewer(page: PageId): void
   selectedPages(): PageId[]
   clearSelection(): void
