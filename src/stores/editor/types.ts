@@ -247,6 +247,7 @@ export interface EditorApi {
   refreshImages(id: DocumentId): Promise<void>
   refreshOutline(id: DocumentId): Promise<void>
   refreshPermissions(id: DocumentId): Promise<void>
+  openViewer(page: PageId): void
 }
 
 /**
