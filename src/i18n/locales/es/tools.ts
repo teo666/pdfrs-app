@@ -27,6 +27,7 @@ export default {
     },
     watermark: { label: 'Marca de agua', hint: 'Marca de agua: un texto, como «BORRADOR», en todas las páginas o en las seleccionadas' },
     pageNumbers: { label: 'Números', hint: 'Números de página, encabezados y pies de página' },
+    form: { label: 'Formularios', hint: 'Formularios PDF: rellena los campos, vacíalos o aplánalos' },
     crop: { label: 'Recortar', hint: 'Recorta las páginas: a mano, o quitando los márgenes blancos' },
     redact: {
       label: 'Tachar',
@@ -87,6 +88,7 @@ export default {
       outline: 'Índice del documento',
       watermark: 'Marca de agua',
       pageNumbers: 'Números de página',
+      form: 'Formulario PDF',
       crop: 'Recortar las páginas',
       redact: 'Tachar partes del documento',
     },
@@ -152,6 +154,47 @@ export default {
     skipFirst: 'Saltar la primera página (cuenta, pero queda sin número)',
     preview: 'Vista previa en la primera página',
     submit: 'Aplicar',
+  },
+  form: {
+    intro:
+      'Los campos del formulario del documento. Haz clic en un campo para rellenarlo en la página; Tab pasa al siguiente, también en las otras páginas.',
+    noDocument: 'Abre un documento para rellenar su formulario.',
+    reading: 'Leyendo el formulario…',
+    none: 'Este documento no tiene campos que rellenar.',
+    xfaDynamic:
+      'Es un formulario XFA dinámico: sus campos no son campos PDF y aquí no se pueden rellenar.',
+    warnings: 'Avisos sobre el formulario',
+    restricted: 'Las restricciones del archivo no permiten rellenar el formulario.',
+    signed: 'El documento tiene una firma digital: cualquier cambio hace que deje de ser válida.',
+    xfaHybrid:
+      'El formulario tiene también una parte XFA: al aplicar los valores se quita, porque los lectores XFA los ignorarían.',
+    scripts: 'Algunos campos tienen acciones o cálculos automáticos: aquí no se ejecutan.',
+    count: '1 campo | {n} campos',
+    missing: '1 obligatorio por rellenar | {n} obligatorios por rellenar',
+    pending: '1 modificado | {n} modificados',
+    highlight: 'Resaltar los campos en las páginas',
+    list: 'Campos del formulario',
+    required: 'Obligatorio',
+    readOnly: 'Solo lectura',
+    empty: 'vacío',
+    checked: 'marcado',
+    page: 'página {page}',
+    goTo: 'Rellenar en la página {page}',
+    reset: 'Devolver «{name}» al valor del archivo',
+    kinds: {
+      text: 'Texto',
+      checkbox: 'Casilla',
+      radio: 'Opción',
+      combo: 'Menú',
+      list: 'Lista',
+      button: 'Botón',
+      signature: 'Firma',
+    },
+    applyNote: 'Los valores se escriben en el PDF al aplicar los cambios, guardar o descargar.',
+    clear: 'Vaciar todos los campos',
+    flattenHint:
+      'Aplanar dibuja los campos en las páginas tal como están, valores incluidos: ya no se podrán modificar. Se puede deshacer.',
+    flatten: 'Aplanar el formulario',
   },
   crop: {
     intro:

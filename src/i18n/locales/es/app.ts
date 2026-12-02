@@ -136,6 +136,8 @@ export default {
     excluded: 'excluida',
     searchHits: '1 resultado de la búsqueda en esta página | {n} resultados de la búsqueda en esta página',
     redactions: '1 área que tachar en esta página | {n} áreas que tachar en esta página',
+    fields: '1 campo del formulario en esta página | {n} campos del formulario en esta página',
+    fieldsShort: '1 campo | {n} campos',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

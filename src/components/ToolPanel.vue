@@ -7,6 +7,7 @@ import BookletTool from './BookletTool.vue'
 import CompareTool from './CompareTool.vue'
 import CropTool from './CropTool.vue'
 import ImageTool from './ImageTool.vue'
+import FormTool from './FormTool.vue'
 import HistoryTool from './HistoryTool.vue'
 import ImagesTool from './ImagesTool.vue'
 import LightenTool from './LightenTool.vue'
@@ -52,6 +53,7 @@ const title = computed(() => (store.activeTool ? t(`tools.panel.titles.${store.a
       <TextTool v-else-if="store.activeTool === 'text'" />
       <WatermarkTool v-else-if="store.activeTool === 'watermark'" />
       <PageNumbersTool v-else-if="store.activeTool === 'pageNumbers'" />
+      <FormTool v-else-if="store.activeTool === 'form'" />
       <CropTool v-else-if="store.activeTool === 'crop'" />
       <RedactTool v-else-if="store.activeTool === 'redact'" />
       <MergeTool v-else-if="store.activeTool === 'merge'" />

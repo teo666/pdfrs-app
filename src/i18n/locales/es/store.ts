@@ -38,6 +38,7 @@ export default {
     nothingToCrop: 'No hay márgenes blancos que quitar',
     uncropped: '1 página entera de nuevo | {n} páginas enteras de nuevo',
     saved: 'Guardado en «{name}»',
+    flattened: 'Formulario aplanado: 1 campo dibujado en la página | Formulario aplanado: {n} campos dibujados en las páginas',
     lightened: 'Se ha creado «{name}»: de {before} a {after} (−{percent} %)',
     nothingToLighten: 'El archivo no se aligera: queda como está',
     redactionMarked: 'Marcada 1 área para tachar | Marcadas {n} áreas para tachar',

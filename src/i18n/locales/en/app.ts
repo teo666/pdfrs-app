@@ -134,6 +134,8 @@ export default {
     excluded: 'excluded',
     searchHits: '1 search match on this page | {n} search matches on this page',
     redactions: '1 area to redact on this page | {n} areas to redact on this page',
+    fields: '1 form field on this page | {n} form fields on this page',
+    fieldsShort: '1 field | {n} fields',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

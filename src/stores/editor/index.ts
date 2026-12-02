@@ -6,6 +6,7 @@ import { createCompare } from './compare'
 import { createCore } from './core'
 import { createDerived } from './derived'
 import { createDocumentData } from './documentData'
+import { createForms } from './forms'
 import { createPages } from './pages'
 import { createPreferences } from './preferences'
 import { createPreviews } from './previews'
@@ -16,6 +17,7 @@ import type { EditorApi } from './types'
 import { createViewer } from './viewer'
 
 export * from './types'
+export { fillable, isEmpty } from './forms'
 export {
   PHOTO_MARGINS_MM,
   THUMB_SIZE,
@@ -155,6 +157,17 @@ export const useEditorStore = defineStore('editor', () => {
     applyRedactions,
   } = createRedaction(ctx)
   const { compare, startCompare, stopCompare, loadCompareDiff, stepCompare } = createCompare(ctx)
+  const {
+    highlightFields,
+    focusField,
+    refreshForm,
+    loadForm,
+    setFieldValue,
+    resetFieldValue,
+    clearForm,
+    flattenForm,
+    goToField,
+  } = createForms(ctx)
 
   // Bound now that every function exists: sync() calls these in other areas.
   Object.assign(ctx.api, {
@@ -168,6 +181,7 @@ export const useEditorStore = defineStore('editor', () => {
     refreshOutline,
     refreshPermissions,
     refreshPageBoxes,
+    refreshForm,
     openViewer,
     selectedPages,
     clearSelection,
@@ -290,6 +304,14 @@ export const useEditorStore = defineStore('editor', () => {
     stopCompare,
     loadCompareDiff,
     stepCompare,
+    highlightFields,
+    focusField,
+    loadForm,
+    setFieldValue,
+    resetFieldValue,
+    clearForm,
+    flattenForm,
+    goToField,
     requestPreview,
     renderProgress,
     viewerPageId,

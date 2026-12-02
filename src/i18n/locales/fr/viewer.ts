@@ -148,6 +148,9 @@ export default {
     apply: 'Caviarder…',
     remove: 'Retirer cette marque',
   },
+  formLayer: {
+    none: '(aucune)',
+  },
   search: {
     label: 'Recherche dans le texte',
     field: 'Rechercher dans le texte',

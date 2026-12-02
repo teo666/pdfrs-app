@@ -148,6 +148,7 @@ export function createCore(prefs: Preferences) {
     if (state.outline !== null) void api.refreshOutline(state.id)
     if (state.permissions !== undefined) void api.refreshPermissions(state.id)
     if (state.pageBoxes !== null) void api.refreshPageBoxes(state.id)
+    if (state.form !== null) void api.refreshForm(state.id)
   }
 
   /** Starts tracking a document the editor just created. */
@@ -192,6 +193,10 @@ export function createCore(prefs: Preferences) {
       imagePlacements: {},
       pageBoxes: null,
       redactions: {},
+      form: null,
+      pendingFields: [],
+      canFillForm: true,
+      formWidgets: {},
       history: [],
       photoPages: {},
       outline: null,

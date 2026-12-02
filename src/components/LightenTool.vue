@@ -92,8 +92,12 @@ const outcome = computed(() => {
       </span>
     </label>
 
-    <p class="flex items-start gap-1.5 text-xs text-fg-muted">
-      <AppIcon name="info" :size="14" class="mt-px" />
+    <!-- Known before making the copy once the form is read: a signed file is a warning. -->
+    <p
+      class="flex items-start gap-1.5 text-xs"
+      :class="store.active.form?.signed ? 'font-semibold text-warning' : 'text-fg-muted'"
+    >
+      <AppIcon :name="store.active.form?.signed ? 'alert' : 'info'" :size="14" class="mt-px" />
       {{ t('tools.lighten.signedNote') }}
     </p>
 

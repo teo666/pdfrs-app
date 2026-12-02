@@ -38,6 +38,7 @@ export default {
     nothingToCrop: 'Aucune marge blanche à retirer',
     uncropped: '1 page de nouveau entière | {n} pages de nouveau entières',
     saved: 'Enregistré dans « {name} »',
+    flattened: 'Formulaire aplati : 1 champ dessiné dans la page | Formulaire aplati : {n} champs dessinés dans les pages',
     lightened: '« {name} » créé : de {before} à {after} (−{percent} %)',
     nothingToLighten: 'Le fichier ne s’allège pas : il reste tel quel',
     redactionMarked: '1 zone marquée à caviarder | {n} zones marquées à caviarder',

@@ -145,6 +145,9 @@ export default {
     apply: 'Oscura…',
     remove: 'Togli questo segno',
   },
+  formLayer: {
+    none: '(nessuna)',
+  },
   search: {
     label: 'Ricerca nel testo',
     field: 'Cerca nel testo',
