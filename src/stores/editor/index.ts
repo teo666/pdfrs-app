@@ -6,35 +6,19 @@ import {
   layoutText,
   type AnnotationId,
   type TextContent,
-  type AssetId,
   type CompressionLevel,
   type DocumentId,
-  type HistoryEntry,
   type ImageBox,
   type ImageAsset,
-  type MetadataField,
   type MetadataPatch,
-  type OutlineEntry,
-  type PageAnnotation,
-  type PdfMetadata,
-  type PdfPermissions,
   type ProtectOptions,
   type WatermarkOptions,
   type PageLabelsOptions,
   type ImageWatermarkOptions,
   type PageId,
-  type PageInfo,
-  type PdfImageInfo,
-  type PdfImagePlacement,
   type PdfDocument,
 } from 'pdfrs-editor'
-import {
-  booklet_pdf,
-  is_password_protected,
-  nup_pdf,
-  type BookletOptions,
-  type NUpOptions,
-} from 'pdfrs-editor/operations'
+import { booklet_pdf, is_password_protected, nup_pdf } from 'pdfrs-editor/operations'
 
 import { i18n, t } from '@/i18n'
 import { describeError } from '@/lib/errors'
@@ -42,288 +26,32 @@ import { detectKind, downloadBytes, pdfFileName, readFile } from '@/lib/files'
 import { formatBytes } from '@/lib/format'
 import { replacementBytes } from '@/lib/images'
 
-/** Card width range of the thumbnail-size slider, in CSS pixels. */
-export const THUMB_SIZE = { min: 120, max: 360, default: 170 }
+import { createPreferences, perSheet, POINTS_PER_MM } from './preferences'
+import type {
+  AnnotationBox,
+  AnnotationView,
+  DocumentInternals,
+  DocumentState,
+  ImagePage,
+  Imposition,
+  Notice,
+  PendingPlacement,
+  PhotoPage,
+  PlacementView,
+  SelectMode,
+  Signature,
+  ToolId,
+  ViewerZoom,
+} from './types'
 
-/**
- * Render scale of the thumbnails for a card width: bigger cards need sharper
- * pictures. In steps, so dragging the slider re-renders only when it crosses
- * one (and the model caches every scale: going back is instant). 0.4 makes
- * an A4 page ~240px wide.
- */
-export function previewScaleFor(cardWidth: number): number {
-  if (cardWidth <= 200) return 0.4
-  if (cardWidth <= 280) return 0.6
-  return 0.8
-}
-
-const THUMB_SIZE_KEY = 'pdfrs.thumbSize'
-
-/** The page a JPEG becomes when opened or inserted: A4 or Letter (photo centred), or the photo's own size. */
-export type ImagePage = 'a4' | 'letter' | 'native'
-const IMAGE_PAGES: ImagePage[] = ['a4', 'letter', 'native']
-const IMAGE_PAGE_KEY = 'pdfrs.imagePage'
-
-/** A photo page: the page it's on, and the white around the photo (only on A4/Letter). */
-export interface PhotoPage {
-  page: ImagePage
-  /** In millimetres: one of `PHOTO_MARGINS_MM`. */
-  marginMm: number
-}
-/** The margins offered around a photo on an A4/Letter page, in millimetres. */
-export const PHOTO_MARGINS_MM = [0, 5, 10, 20]
-const IMAGE_MARGIN_KEY = 'pdfrs.imageMargin'
-/** PDF points per millimetre. */
-const POINTS_PER_MM = 72 / 25.4
-
-/** The last choice of margin for photos, if this browser kept it; 1 cm otherwise. */
-function savedImageMargin(): number {
-  try {
-    const saved = Number(localStorage.getItem(IMAGE_MARGIN_KEY) ?? NaN)
-    if (PHOTO_MARGINS_MM.includes(saved)) return saved
-  } catch {
-    /* no storage: the default */
-  }
-  return 10
-}
-
-/** The last choice of page for photos, if this browser kept it; A4 otherwise. */
-function savedImagePage(): ImagePage {
-  try {
-    const saved = localStorage.getItem(IMAGE_PAGE_KEY) as ImagePage | null
-    if (saved && IMAGE_PAGES.includes(saved)) return saved
-  } catch {
-    /* no storage: the default */
-  }
-  return 'a4'
-}
-
-/** The last slider position, if this browser kept it (storage may be unavailable). */
-function savedThumbSize(): number {
-  try {
-    const saved = Number(localStorage.getItem(THUMB_SIZE_KEY))
-    if (saved >= THUMB_SIZE.min && saved <= THUMB_SIZE.max) return saved
-  } catch {
-    /* no storage: the default */
-  }
-  return THUMB_SIZE.default
-}
-
-export type ViewerZoom = 'actual' | 'fit'
-
-/** The tools of the right-hand panel. */
-export type ToolId =
-  | 'sign'
-  | 'image'
-  | 'text'
-  | 'merge'
-  | 'split'
-  | 'nup'
-  | 'booklet'
-  | 'protect'
-  | 'properties'
-  | 'images'
-  | 'history'
-  | 'outline'
-  | 'watermark'
-  | 'pageNumbers'
-
-/** What an imposition tool makes: several pages per sheet, or a folded booklet. */
-export type Imposition =
-  | { kind: 'nup'; options: NUpOptions }
-  | { kind: 'booklet'; options: BookletOptions }
-
-/**
- * An image in the session's library, ready to be placed on pages: a
- * signature, or any other image (a logo, a stamp, a photo).
- */
-export interface Signature {
-  id: number
-  kind: 'signature' | 'image'
-  name: string
-  /** PNG object URL, for showing it. */
-  url: string
-  /** Height / width. */
-  aspect: number
-  image: ImageAsset
-}
-
-/** A pending annotation as the UI draws it: the model's data plus the image to show. */
-export interface AnnotationView extends PageAnnotation {
-  /** The image to show; empty for text, which is drawn from `text`. */
-  url: string
-  /** Height / width at its natural proportions: the image's, or the laid out text's. */
-  aspect: number
-  kind: Signature['kind'] | 'text'
-}
-
-/** Something waiting to be placed on the page the viewer is opening. */
-export type PendingPlacement =
-  | { kind: 'library'; id: number }
-  | { kind: 'text'; content: TextContent; sizePt: number }
-
-/** The box of a placed signature: fractions of the page (see PageAnnotation). */
-export type AnnotationBox = Pick<PageAnnotation, 'x' | 'y' | 'width' | 'rotation' | 'height'>
+export * from './types'
+export { PHOTO_MARGINS_MM, THUMB_SIZE, perSheet, previewScaleFor } from './preferences'
 
 /** Visible pages further apart than this get separate render batches instead of one range covering everything in between. */
 const MAX_BATCH_GAP = 4
 
-/**
- * What the UI shows of one open document. A plain reactive mirror of the
- * `PdfDocument`, which itself isn't reactive: every action that changes the
- * model calls `sync()` afterwards to copy the new state over.
- */
-export interface DocumentState {
-  id: DocumentId
-  name: string
-  /** In display order, including pages marked for deletion. */
-  pages: PageInfo[]
-  canUndo: boolean
-  canRedo: boolean
-  hasPendingChanges: boolean
-  /** Object URLs of the rendered thumbnails for the current baseline, by page id. */
-  previews: Record<PageId, string>
-  /**
-   * How many of `pages` have a thumbnail in `previews`: kept up to date as
-   * they arrive, so the progress bar doesn't count them all again for each
-   * one (with ten thousand pages, that was the main thread's whole time).
-   */
-  previewCount: number
-  /**
-   * Goes up each time the document itself changes (a commit, an undo of
-   * one, an image moved...): what a full-size view of a page watches to
-   * draw it again.
-   */
-  baselineVersion: number
-  /** A commit/export is running: page actions are disabled meanwhile. */
-  busy: boolean
-  /**
-   * Selected pages. A reactive Set: a card asking `has(its id)` only
-   * re-renders when its own entry changes, not on every selection change.
-   */
-  selection: Set<PageId>
-  /**
-   * Pending annotations by page. Updated entry by entry, never replaced, so
-   * a card reading its own page's entry is the only one to re-render.
-   */
-  annotations: Record<PageId, AnnotationView[]>
-  /**
-   * While the Dividi tool is open: the part (1-based) each page would go
-   * into, 0 for a page left out. Empty otherwise. Updated entry by entry,
-   * like `annotations`.
-   */
-  splitParts: Record<PageId, number>
-  /**
-   * Protected by a password: no pages to show or edit until a copy is
-   * unlocked with it (`unlock`); can still be downloaded as it is.
-   */
-  locked: boolean
-  /**
-   * The document's properties (title, author...) as they'll be written:
-   * null until something asks for them (`loadMetadata`), since reading them
-   * costs a pass over the file. Then kept current with every edit.
-   */
-  metadata: PdfMetadata | null
-  /** Fields edited and not yet applied. */
-  pendingMetadata: MetadataField[]
-  /**
-   * The images already in the document, with the pages each is drawn on:
-   * null until something asks (`loadImages`), since finding them costs a
-   * pass over the file. Then kept current with every edit.
-   */
-  images: ImageItem[] | null
-  /**
-   * Where images are drawn, by page (empty until `loadImages`). Updated
-   * entry by entry, like `annotations`, so a card reads only its own page.
-   */
-  imagePlacements: Record<PageId, PlacementView[]>
-  /** Every step that can be undone or redone, oldest first, the current one marked. */
-  history: HistoryEntry[]
-  /**
-   * The pages made from a photo, with the page each is on: those can be
-   * put on another (`setPhotoPage`). Updated entry by entry.
-   */
-  photoPages: Record<PageId, PhotoPage>
-  /**
-   * The document's outline (bookmarks), entries pointing at page ids: null
-   * until something asks (`loadOutline`), then kept current.
-   */
-  outline: OutlineEntry[] | null
-  /**
-   * The restrictions of the file as it was opened (or, for an unlocked
-   * copy, of the locked original): undefined until something asks
-   * (`loadPermissions`), null when it had none (not encrypted).
-   */
-  permissions: PdfPermissions | null | undefined
-  /**
-   * The document keeps those restrictions in what it saves (a file opened
-   * without a password that has some), until `dropRestrictions`.
-   */
-  restrictionsKept: boolean
-}
-
-/** An image of the document, with where it's drawn. */
-export interface ImageItem extends PdfImageInfo {
-  /** Pages it's drawn on, in page order. */
-  pages: PageId[]
-  /** Its placement ids. */
-  placements: string[]
-  /** Every one of its draws is waiting to be removed. */
-  removed: boolean
-}
-
-/** One place an image is drawn, and whether it's waiting to be removed. */
-export interface PlacementView extends PdfImagePlacement {
-  removed: boolean
-}
-
-/** How a click extends the selection: only this page, toggle it, or everything from the last clicked page to it. */
-export type SelectMode = 'only' | 'toggle' | 'range'
-
-export interface Notice {
-  message: string
-  action?: { label: string; run: () => void }
-}
-
-/** Pages per sheet of an N-up layout (2 when unspecified, the engine's default). */
-export function perSheet(layout: NUpOptions['layout']): number {
-  if (layout === undefined) return 2
-  return typeof layout === 'number' ? layout : layout.rows * layout.cols
-}
-
 /** How long an informational notice stays up. */
 const NOTICE_MS = 6000
-
-/** Bookkeeping that the UI never reads, kept out of the reactive state. */
-interface DocumentInternals {
-  doc: PdfDocument
-  /**
-   * The baseline the `previews` were rendered from. Previews only depend on
-   * it (pending rotations/deletions are shown with CSS), so they're thrown
-   * away exactly when it changes: commit, or undo/redo across a commit.
-   */
-  baseline: Uint8Array
-  /** Every object URL created for this document, revoked when it's closed. */
-  urls: Set<string>
-  requested: Set<PageId>
-  inFlight: Set<PageId>
-  /** Pages whose render failed at the current scale: the background pass skips them. */
-  failed: Set<PageId>
-  /**
-   * Where the background pass looks for pages without a thumbnail: every
-   * page before it has one (or failed). Back to 0 when the thumbnails or the
-   * pages change.
-   */
-  backgroundCursor: number
-  flushScheduled: boolean
-  /** Where a shift-click range starts: the last page clicked. */
-  anchor: PageId | null
-  /** Each library signature is registered with the document once, as an asset. */
-  assetBySignature: Map<number, AssetId>
-  signatureByAsset: Map<AssetId, Signature>
-  /** Thumbnails of the document's images, by image key; dropped with the baseline. */
-  thumbnails: Map<string, Promise<string>>
-}
 
 export const useEditorStore = defineStore('editor', () => {
   const editor = new PdfEditor()
@@ -355,37 +83,7 @@ export const useEditorStore = defineStore('editor', () => {
   /** Documents picked for a merge, in the order they were picked: that's the merge order. */
   const mergePicks = ref<DocumentId[]>([])
 
-  /**
-   * The page a JPEG gets when opened or inserted (see `ImagePage`), and the
-   * margin around it: the defaults, remembered. Each photo page can then be
-   * put on another page or margin (`setPhotoPage`), and that choice made
-   * the new default.
-   */
-  const imagePage = ref<ImagePage>(savedImagePage())
-  const imageMargin = ref(savedImageMargin())
-  watch([imagePage, imageMargin], ([page, margin]) => {
-    try {
-      localStorage.setItem(IMAGE_PAGE_KEY, page)
-      localStorage.setItem(IMAGE_MARGIN_KEY, String(margin))
-    } catch {
-      /* not kept: fine */
-    }
-  })
-  const imagePageOptions = (page: ImagePage = imagePage.value, marginMm = imageMargin.value) =>
-    page === 'native'
-      ? { pageSize: 'native' as const }
-      : { pageSize: page, orientation: 'auto' as const, margin: marginMm * POINTS_PER_MM }
-
-  /** Card width chosen with the header's slider, in CSS pixels. */
-  const thumbSize = ref(savedThumbSize())
-  const previewScale = computed(() => previewScaleFor(thumbSize.value))
-  watch(thumbSize, (size) => {
-    try {
-      localStorage.setItem(THUMB_SIZE_KEY, String(size))
-    } catch {
-      /* not kept: fine */
-    }
-  })
+  const { imagePage, imageMargin, imagePageOptions, thumbSize, previewScale } = createPreferences()
   // A new scale: the thumbnails on show are thrown away, and the cards on
   // screen ask again (renders at the old scale stay cached in the model).
   watch(previewScale, () => {
