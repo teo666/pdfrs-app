@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import {
   WrongPasswordError,
   type CompressionLevel,
@@ -11,12 +12,12 @@ import { t } from '@/i18n'
 import { formatBytes } from '@/lib/format'
 
 import { perSheet } from './preferences'
-import type { EditorContext, Imposition, ToolId } from './types'
+import type { EditorContext, Imposition, LightenOutcome, ToolId } from './types'
 
 /**
  * What makes or changes whole documents: the tool panel and the merge,
  * pages moved or copied between documents, and the new documents made
- * from the active one (imposed, split, extracted, protected, compressed,
+ * from the active one (imposed, split, extracted, protected, lightened,
  * unlocked), each opened beside the original.
  */
 export function createDerived(ctx: EditorContext) {
@@ -37,6 +38,9 @@ export function createDerived(ctx: EditorContext) {
     select,
     runBusy,
   } = ctx
+
+  /** What the last "Alleggerisci" did (see `LightenOutcome`). */
+  const lightenResult = ref<LightenOutcome | null>(null)
 
   // --- Between documents ----------------------------------------------------
 
@@ -266,22 +270,26 @@ export function createDerived(ctx: EditorContext) {
     })
 
   /**
-   * A lighter copy of the active document, as it looks now, its images
-   * recompressed for `level`: opened, with the sizes before and after in
-   * the notice. When no image gets lighter, nothing is made.
+   * A lighter copy of the active document, as it looks now (pending edits
+   * included): always the lossless pass, and the images recompressed too
+   * when `options.images` names a level. Opened, with the sizes before and
+   * after in the notice; what it did is kept in `lightenResult` for the
+   * Alleggerisci tool. When it wouldn't be lighter, nothing is made.
    */
-  const compressImages = (level: CompressionLevel) =>
+  const lighten = (options: { images: CompressionLevel | null; removeXmp: boolean }) =>
     runBusy(async (_doc, state) => {
-      const result = await editor.compressDocument(state.id, level)
+      const result = await editor.lightenDocument(state.id, options)
       if (result.id === null) {
-        notify(t('store.notices.nothingToCompress'))
+        lightenResult.value = { source: state.id, copy: null, name: null, options, result }
+        notify(t('store.notices.nothingToLighten'))
         return
       }
-      const name = t('store.names.compressed', { base: baseName(state.name) })
+      const name = t('store.names.lightened', { base: baseName(state.name) })
       register(result.id, name, { derived: true })
+      lightenResult.value = { source: state.id, copy: result.id, name, options, result }
       select(result.id)
       notify(
-        t('store.notices.compressed', {
+        t('store.notices.lightened', {
           name,
           before: formatBytes(result.bytesBefore),
           after: formatBytes(result.bytesAfter),
@@ -328,7 +336,8 @@ export function createDerived(ctx: EditorContext) {
     split,
     extractSelected,
     protect,
-    compressImages,
+    lighten,
+    lightenResult,
     unlock,
   }
 }

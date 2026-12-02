@@ -42,6 +42,10 @@ export default {
       hint: 'Indice del documento: i segnalibri, per andare alle pagine',
     },
     images: { label: 'Immagini', hint: 'Le immagini già nel PDF: vedile, scaricale, sostituiscile, rimuovile o alleggeriscile' },
+    lighten: {
+      label: 'Alleggerisci',
+      hint: 'Alleggerisci: una copia più leggera, senza perdita o con le immagini ricompresse',
+    },
     protect: {
       label: 'Proteggi',
       hint: 'Proteggi con password: una copia che si apre solo con la password',
@@ -66,6 +70,7 @@ export default {
       protect: 'Proteggi con password',
       properties: 'Proprietà del documento',
       images: 'Immagini del documento',
+      lighten: 'Alleggerisci il file',
       history: 'Cronologia delle modifiche',
       outline: 'Indice del documento',
       watermark: 'Filigrana',
@@ -474,21 +479,49 @@ export default {
     replaceEverywhere: 'Sostituisci in tutte le pagine',
     cannotReplace:
       'Questa immagine è scritta dentro la pagina (o è una maschera): non si può sostituire',
-    /** Recompressing the images, into a lighter copy. */
+    /** A lighter copy: the Alleggerisci tool does it. */
     compress: {
       title: 'Alleggerisci il file',
-      intro:
-        'Ricomprime le immagini e le riduce alla risoluzione che serve dove sono disegnate. Crea una copia: l’originale resta com’era.',
-      level: 'Qualità',
-      levels: {
-        high: { label: 'Alta qualità', hint: 'Quasi uguale all’originale (220 dpi)' },
-        balanced: { label: 'Bilanciata', hint: 'Buona a schermo e in stampa (150 dpi)' },
-        small: { label: 'File piccolo', hint: 'Per inviarlo o leggerlo a schermo (100 dpi)' },
-      },
-      submit: 'Comprimi le immagini',
+      hint: 'Per una copia più leggera, anche con le immagini ricompresse, c’è lo strumento Alleggerisci.',
+      open: 'Apri Alleggerisci',
     },
   },
 
+  lighten: {
+    intro:
+      'Crea una copia più leggera del documento così com’è adesso, modifiche in sospeso comprese. L’originale resta com’era.',
+    noDocument: 'Apri un documento per alleggerirlo.',
+    how: 'Come',
+    levels: {
+      lossless: {
+        label: 'Senza perdita',
+        hint: 'Toglie miniature e dati privati, tiene una volta sola font e immagini uguali, comprime tutto: la qualità non cambia.',
+      },
+      high: { label: 'Immagini in alta qualità', hint: 'In più ricomprime le immagini: quasi uguali all’originale (220 dpi)' },
+      balanced: { label: 'Immagini bilanciate', hint: 'In più ricomprime le immagini: buone a schermo e in stampa (150 dpi)' },
+      small: { label: 'File piccolo', hint: 'In più ricomprime le immagini: per inviarlo o leggerlo a schermo (100 dpi)' },
+    },
+    removeXmp: 'Togli anche i metadati XMP',
+    removeXmpHint: 'Servono ai PDF/A: lasciali se il file deve restare un PDF/A.',
+    signedNote: 'Se il file è firmato digitalmente, nella copia le firme non saranno più valide.',
+    submit: 'Crea la copia alleggerita',
+    result: {
+      title: 'Risultato',
+      sizes: 'Da {before} a {after} (−{percent}%)',
+      images: 'Immagini: {size} in meno',
+      structure: 'Struttura: {size} in meno',
+      removed: '1 oggetto inutile tolto | {n} oggetti inutili tolti',
+      deduplicated: '1 oggetto doppio unito | {n} oggetti doppi uniti',
+      recompressed: '1 flusso compresso meglio | {n} flussi compressi meglio',
+      notLighter: 'Il file non si alleggerisce: resta di {size}, e non è stata creata nessuna copia.',
+      fullFonts:
+        '1 font è incorporato per intero ({size}): questo strumento non lo riduce. | {n} font sono incorporati per intero ({size}): questo strumento non li riduce.',
+      signed: 'Il file era firmato digitalmente: nella copia le firme non sono più valide.',
+      restrictionsKept:
+        'La copia mantiene le limitazioni del file: è cifrata come l’originale, e per questo un po’ meno leggera.',
+      backToOriginal: 'Torna all’originale',
+    },
+  },
   outline: {
     intro:
       'I segnalibri del documento. Fai clic su una voce per andare alla sua pagina; con Maiusc selezioni tutte le pagine fino a quella, con ⌘/Ctrl la aggiungi alla selezione. Puoi aggiungere, rinominare, spostare e togliere le voci: le modifiche si applicano con le altre. L’indice resta anche quando elimini, riordini, estrai, sposti o unisci pagine.',

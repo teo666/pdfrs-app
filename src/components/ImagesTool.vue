@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
-
-import type { CompressionLevel } from 'pdfrs-editor'
 
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
@@ -16,8 +14,8 @@ import { useEditorStore } from '@/stores/editor'
 /**
  * The images already in the document: what they are, where, how heavy -
  * taking them away (a pending edit, like the others), downloading them,
- * putting another picture in the place of one (everywhere it's drawn), and
- * a lighter copy of the document with them recompressed. A click on one
+ * putting another picture in the place of one (everywhere it's drawn); a
+ * lighter copy is the Alleggerisci tool's, linked from here. A click on one
  * opens it in the viewer, selected.
  */
 const store = useEditorStore()
@@ -45,9 +43,6 @@ async function replace(key: string) {
   const [file] = await pickFiles(REPLACEMENT_FILES)
   if (file) await store.replaceImage(key, file)
 }
-
-const LEVELS: CompressionLevel[] = ['high', 'balanced', 'small']
-const level = ref<CompressionLevel>('balanced')
 </script>
 
 <template>
@@ -164,44 +159,14 @@ const level = ref<CompressionLevel>('balanced')
       {{ t('tools.images.someOnly') }}
     </p>
 
+    <!-- A lighter file is the Alleggerisci tool's job: it recompresses the images too. -->
     <section class="flex flex-col gap-2 border-t border-line pt-4" aria-labelledby="compress-title">
       <h3 id="compress-title" class="text-xs font-semibold tracking-wider text-fg-muted uppercase">
         {{ t('tools.images.compress.title') }}
       </h3>
-      <p class="text-[13px] text-fg-muted">{{ t('tools.images.compress.intro') }}</p>
-      <fieldset class="flex flex-col gap-1.5">
-        <legend class="sr-only">{{ t('tools.images.compress.level') }}</legend>
-        <label
-          v-for="option in LEVELS"
-          :key="option"
-          class="flex cursor-pointer items-start gap-2 rounded-md border p-2"
-          :class="level === option ? 'border-accent bg-accent-soft' : 'border-line'"
-        >
-          <input
-            v-model="level"
-            type="radio"
-            name="compress-level"
-            :value="option"
-            class="mt-0.5 size-4 accent-accent"
-          />
-          <span class="flex flex-col">
-            <span class="text-[13px] font-semibold">{{
-              t(`tools.images.compress.levels.${option}.label`)
-            }}</span>
-            <span class="text-xs text-fg-muted">{{
-              t(`tools.images.compress.levels.${option}.hint`)
-            }}</span>
-          </span>
-        </label>
-      </fieldset>
-      <AppButton
-        variant="primary"
-        icon="file-plus"
-        class="justify-center"
-        :disabled="doc.busy"
-        @click="store.compressImages(level)"
-      >
-        {{ t('tools.images.compress.submit') }}
+      <p class="text-[13px] text-fg-muted">{{ t('tools.images.compress.hint') }}</p>
+      <AppButton icon="feather" class="justify-center" @click="store.toggleTool('lighten')">
+        {{ t('tools.images.compress.open') }}
       </AppButton>
     </section>
   </template>

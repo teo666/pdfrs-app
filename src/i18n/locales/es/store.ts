@@ -34,12 +34,12 @@ export default {
     unlocked: 'Se ha creado «{name}», sin contraseña',
     imageReplaced: 'Imagen sustituida | Imagen sustituida en {n} páginas',
     /** `before`/`after`: the file's size, formatted. */
-    compressed: 'Se ha creado «{name}»: de {before} a {after} (−{percent} %)',
-    nothingToCompress: 'Ninguna imagen se aligera con este nivel: el archivo queda como está',
     cropped: 'Recortada 1 página | Recortadas {n} páginas',
     nothingToCrop: 'No hay márgenes blancos que quitar',
     uncropped: '1 página entera de nuevo | {n} páginas enteras de nuevo',
     saved: 'Guardado en «{name}»',
+    lightened: 'Se ha creado «{name}»: de {before} a {after} (−{percent} %)',
+    nothingToLighten: 'El archivo no se aligera: queda como está',
     redactionMarked: 'Marcada 1 área para tachar | Marcadas {n} áreas para tachar',
   },
   /** The buttons on the notices. */
@@ -58,9 +58,9 @@ export default {
     extracted: '{base} (extracto).pdf',
     protected: '{base} (protegido).pdf',
     unlocked: '{base} (desbloqueado).pdf',
+    lightened: '{base} (aligerado).pdf',
     image: '{base} - imagen {n}.{extension}',
     signature: 'Firma {n}',
-    compressed: '{base} (comprimido).pdf',
   },
   /** Adding signatures and images to the library. */
   library: {

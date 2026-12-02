@@ -621,15 +621,31 @@ vi.mock('pdfrs-editor', () => {
       this.docs.set(newId, doc)
       return newId
     }
-    /** Only the "small" level gets anything lighter: 1000 bytes down to 400. */
-    async compressDocument(id: number, level: string) {
+    /** The options of every "Alleggerisci". */
+    lightenings: unknown[] = []
+    /**
+     * The lossless pass alone gets nothing lighter; with the images at the
+     * "small" level, 1000 bytes go down to 400 (300 of them images).
+     */
+    async lightenDocument(id: number, options: { images: string | null; removeXmp: boolean }) {
+      this.lightenings.push(options)
       const source = this.getDocument(id)
-      if (level !== 'small') {
-        return { id: null, bytesBefore: 1000, bytesAfter: 1000, considered: 1, recompressed: 0 }
+      const report = {
+        removed: 2,
+        deduplicated: 1,
+        recompressed: 3,
+        fullFonts: 0,
+        fullFontBytes: 0,
+        signed: true,
+        restrictionsKept: false,
+      }
+      if (options.images !== 'small') {
+        return { id: null, bytesBefore: 1000, bytesAfter: 1000, images: null, ...report }
       }
       const newId = this.nextId++
       this.docs.set(newId, new FakeDocument(new Uint8Array([202]), source.pageList.length))
-      return { id: newId, bytesBefore: 1000, bytesAfter: 400, considered: 1, recompressed: 1 }
+      const images = { considered: 1, recompressed: 1, bytesBefore: 500, bytesAfter: 200 }
+      return { id: newId, bytesBefore: 1000, bytesAfter: 400, images, ...report }
     }
     async unlockDocument(id: number, password: string) {
       const lock = this.getDocument(id).lock
@@ -1436,19 +1452,27 @@ describe('editor store', () => {
     expect(doc.canUndo).toBe(true)
   })
 
-  it('makes a lighter copy with the images recompressed, or says nothing got lighter', async () => {
+  it('makes a lighter copy, lossless or with the images recompressed, or says it would not be lighter', async () => {
     const store = useEditorStore()
     await store.openFiles([pdfFile('foto.pdf', 2)])
     const original = store.active!
 
-    await store.compressImages('balanced')
+    await store.lighten({ images: null, removeXmp: true })
     expect(store.documents).toHaveLength(1)
-    expect(store.notice?.message).toContain('Nessuna immagine si alleggerisce')
+    expect(store.notice?.message).toBe('Il file non si alleggerisce: resta com’è')
+    expect(store.lightenResult).toMatchObject({ source: original.id, copy: null, name: null })
 
-    await store.compressImages('small')
-    expect(store.documents.map((d) => d.name)).toEqual(['foto.pdf', 'foto (compresso).pdf'])
-    expect(store.active?.name).toBe('foto (compresso).pdf')
+    await store.lighten({ images: 'small', removeXmp: false })
+    expect(store.documents.map((d) => d.name)).toEqual(['foto.pdf', 'foto (alleggerito).pdf'])
+    expect(store.active?.name).toBe('foto (alleggerito).pdf')
     expect(store.notice?.message).toContain('(−60%)')
+    expect(store.lightenResult).toMatchObject({
+      source: original.id,
+      copy: store.active?.id,
+      name: 'foto (alleggerito).pdf',
+      options: { images: 'small', removeXmp: false },
+      result: { bytesAfter: 400, signed: true, images: { bytesBefore: 500 } },
+    })
     store.notice?.action?.run()
     expect(store.active?.id).toBe(original.id)
   })

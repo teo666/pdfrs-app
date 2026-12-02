@@ -1614,7 +1614,9 @@ test('images already in the PDF: one replaced by another picture, undone', async
   await expect(panel).toContainText('400 × 300 px')
 })
 
-test('images already in the PDF: a lighter copy with them recompressed', async ({ page }) => {
+test('lighten: a lighter copy with the images recompressed, reached from the Immagini tool', async ({
+  page,
+}) => {
   test.setTimeout(60_000)
   await page.goto('/')
   const heavy = await canvasPicture(page, 2000, 1500, 'grainy-jpeg')
@@ -1623,19 +1625,59 @@ test('images already in the PDF: a lighter copy with them recompressed', async (
   await (await chooserPromise).setFiles({ name: 'grande.jpg', mimeType: 'image/jpeg', buffer: heavy })
   await expectAllThumbnails(page, 1)
 
+  // The Immagini tool sends to Alleggerisci.
   await page.getByRole('navigation', { name: 'Strumenti' }).getByRole('button', { name: 'Immagini' }).click()
-  const panel = page.getByRole('complementary', { name: 'Immagini del documento' })
+  await page
+    .getByRole('complementary', { name: 'Immagini del documento' })
+    .getByRole('button', { name: 'Apri Alleggerisci' })
+    .click()
+  const panel = page.getByRole('complementary', { name: 'Alleggerisci il file' })
+  await expect(panel.getByRole('radio', { name: /Senza perdita/ })).toBeChecked()
   await panel.getByRole('radio', { name: /File piccolo/ }).check()
-  await panel.getByRole('button', { name: 'Comprimi le immagini' }).click()
+  await panel.getByRole('button', { name: 'Crea la copia alleggerita' }).click()
 
   // A new document, opened; the original left as it was.
-  await expect(page.getByText(/Creato «grande \(compresso\)\.pdf»: da .* a .* \(−\d+%\)/)).toBeVisible({
+  await expect(page.getByText(/Creato «grande \(alleggerito\)\.pdf»: da .* a .* \(−\d+%\)/)).toBeVisible({
     timeout: 30_000,
   })
+  const result = panel.locator('[data-lighten-result]')
+  await expect(result).toContainText('grande (alleggerito).pdf')
+  await expect(result.locator('[data-lighten-sizes]')).toHaveText(/Da .* a .* \(−\d+%\)/)
+  await expect(result).toContainText(/Immagini: .* in meno/)
   const list = page.getByRole('complementary').filter({ hasText: 'Documenti' }).first()
   await expect(list).toContainText('grande.jpg')
-  await expect(list).toContainText('grande (compresso).pdf')
+  await expect(list).toContainText('grande (alleggerito).pdf')
   await expectAllThumbnails(page, 1)
+  await result.getByRole('button', { name: 'Torna all’originale' }).click()
+  await expect(page.getByRole('heading', { name: 'grande.jpg' })).toBeVisible()
+})
+
+test('lighten: lossless, a document merged with itself comes out lighter with the same pages', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await page.goto('/')
+  const chooserPromise = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Apri file' }).first().click()
+  await (await chooserPromise).setFiles({
+    name: 'doppio.pdf',
+    mimeType: 'application/pdf',
+    buffer: await bigPdf(2),
+  })
+  await expect(page.getByText('60 pagine')).toBeVisible()
+
+  await page.getByRole('navigation', { name: 'Strumenti' }).getByRole('button', { name: 'Alleggerisci' }).click()
+  const panel = page.getByRole('complementary', { name: 'Alleggerisci il file' })
+  await panel.getByRole('checkbox', { name: /Togli anche i metadati XMP/ }).check()
+  await panel.getByRole('button', { name: 'Crea la copia alleggerita' }).click()
+  await expect(page.getByRole('heading', { name: 'doppio (alleggerito).pdf', level: 1 })).toBeVisible({
+    timeout: 30_000,
+  })
+  const result = panel.locator('[data-lighten-result]')
+  await expect(result.locator('[data-lighten-sizes]')).toHaveText(/Da .* a .* \(−\d+%\)/)
+  await expect(result).toContainText(/Struttura: .* in meno/)
+  await expect(result).not.toContainText('Immagini:')
+  await expect(page.getByText('60 pagine')).toBeVisible()
 })
 
 test('history panel: every step listed, a click goes back or forward to it', async ({ page }) => {

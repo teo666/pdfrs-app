@@ -23,6 +23,7 @@ const tools: { id: ToolId; icon: IconName }[] = [
   { id: 'compare', icon: 'compare' },
   { id: 'outline', icon: 'list-tree' },
   { id: 'images', icon: 'images' },
+  { id: 'lighten', icon: 'feather' },
   { id: 'protect', icon: 'lock' },
   { id: 'properties', icon: 'info' },
   { id: 'history', icon: 'history' },

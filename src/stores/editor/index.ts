@@ -134,7 +134,8 @@ export const useEditorStore = defineStore('editor', () => {
     split,
     extractSelected,
     protect,
-    compressImages,
+    lighten,
+    lightenResult,
     unlock,
   } = createDerived(ctx)
   const { viewerZoom, cropping, openViewer, closeViewer, startCropping, stepViewer, renderPageImage } =
@@ -236,7 +237,8 @@ export const useEditorStore = defineStore('editor', () => {
     restoreImages,
     moveImage,
     replaceImage,
-    compressImages,
+    lighten,
+    lightenResult,
     downloadImage,
     imageThumbnail,
     focusedImage,

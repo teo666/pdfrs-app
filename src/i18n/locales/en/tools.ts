@@ -49,6 +49,10 @@ export default {
       label: 'Images',
       hint: 'The images already in the PDF: view, download, replace, remove or compress them',
     },
+    lighten: {
+      label: 'Lighten',
+      hint: 'Lighten: a lighter copy, lossless or with the images recompressed',
+    },
     protect: {
       label: 'Protect',
       hint: 'Password protect: a copy that opens only with the password',
@@ -73,6 +77,7 @@ export default {
       protect: 'Password protect',
       properties: 'Document properties',
       images: 'Document images',
+      lighten: 'Make the file lighter',
       history: 'Change history',
       outline: 'Document outline',
       watermark: 'Watermark',
@@ -481,21 +486,49 @@ export default {
     replaceOf: 'Replace the image on {pages}',
     replaceEverywhere: 'Replace on every page',
     cannotReplace: 'This image is written inside the page (or is a mask): it can’t be replaced',
-    /** Recompressing the images, into a lighter copy. */
+    /** A lighter copy: the Alleggerisci tool does it. */
     compress: {
       title: 'Make the file lighter',
-      intro:
-        'Recompresses the images and scales them down to the resolution they need where they’re drawn. Makes a copy: the original stays as it was.',
-      level: 'Quality',
-      levels: {
-        high: { label: 'High quality', hint: 'Almost the same as the original (220 dpi)' },
-        balanced: { label: 'Balanced', hint: 'Good on screen and in print (150 dpi)' },
-        small: { label: 'Small file', hint: 'For sending or reading on screen (100 dpi)' },
-      },
-      submit: 'Compress images',
+      hint: 'For a lighter copy, with the images recompressed too if you like, there is the Lighten tool.',
+      open: 'Open Lighten',
     },
   },
 
+  lighten: {
+    intro:
+      'Makes a lighter copy of the document as it is now, pending changes included. The original stays as it was.',
+    noDocument: 'Open a document to make it lighter.',
+    how: 'How',
+    levels: {
+      lossless: {
+        label: 'Lossless',
+        hint: 'Drops thumbnails and private data, keeps identical fonts and images once, packs everything tighter: the quality stays the same.',
+      },
+      high: { label: 'High-quality images', hint: 'Also recompresses the images: almost the same as the original (220 dpi)' },
+      balanced: { label: 'Balanced images', hint: 'Also recompresses the images: good on screen and in print (150 dpi)' },
+      small: { label: 'Small file', hint: 'Also recompresses the images: for sending or reading on screen (100 dpi)' },
+    },
+    removeXmp: 'Remove the XMP metadata too',
+    removeXmpHint: 'PDF/A needs it: keep it if the file must stay a PDF/A.',
+    signedNote: 'If the file is digitally signed, in the copy the signatures will no longer be valid.',
+    submit: 'Make the lighter copy',
+    result: {
+      title: 'Result',
+      sizes: 'From {before} to {after} (−{percent}%)',
+      images: 'Images: {size} less',
+      structure: 'Structure: {size} less',
+      removed: '1 unused object removed | {n} unused objects removed',
+      deduplicated: '1 duplicate object merged | {n} duplicate objects merged',
+      recompressed: '1 stream packed tighter | {n} streams packed tighter',
+      notLighter: 'The file doesn’t get lighter: it stays at {size}, and no copy was made.',
+      fullFonts:
+        '1 font is embedded whole ({size}): this tool doesn’t reduce it. | {n} fonts are embedded whole ({size}): this tool doesn’t reduce them.',
+      signed: 'The file was digitally signed: in the copy the signatures are no longer valid.',
+      restrictionsKept:
+        'The copy keeps the file’s restrictions: it is encrypted like the original, and so a little less light.',
+      backToOriginal: 'Back to the original',
+    },
+  },
   outline: {
     intro:
       'The document’s bookmarks. Click an entry to go to its page; with Shift you select every page up to it, with ⌘/Ctrl you add it to the selection. You can add, rename, move and remove entries: the edits are applied with the others. The outline stays when you delete, reorder, extract, move or merge pages.',
