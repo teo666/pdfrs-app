@@ -2098,3 +2098,69 @@ test('search: ⌘F finds the text, lights it up on the cards and in the viewer, 
   await expect(inViewer.getByRole('searchbox')).toBeFocused()
   await expect(inViewer.getByRole('searchbox')).toHaveValue('contratto')
 })
+
+test('redact: areas marked from the search and drawn on a page, confirmed, the text gone; undone', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const chooserPromise = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Apri file' }).first().click()
+  await (await chooserPromise).setFiles({
+    name: 'contratto.pdf',
+    mimeType: 'application/pdf',
+    buffer: await labelledPdf(),
+  })
+  await expectAllThumbnails(page, 10)
+  expect(streamsOf(await downloadedPdf(page))).toContain(hexOf('locazione'))
+
+  // Every match of a search, marked from the search bar: the Oscura tool opens.
+  await page.keyboard.press('ControlOrMeta+f')
+  const bar = page.getByRole('search', { name: 'Ricerca nel testo' })
+  await bar.getByRole('searchbox', { name: 'Cerca nel testo' }).fill('locazione')
+  await expect(bar.getByText('2 risultati')).toBeVisible()
+  await bar.getByRole('button', { name: 'Oscura tutte le occorrenze' }).click()
+  const panel = page.getByRole('complementary', { name: 'Oscura parti del documento' })
+  await expect(panel.getByText('2 aree segnate')).toBeVisible()
+  await expect(cards(page).nth(1).locator('[data-redaction-mark]')).toHaveCount(1)
+  await expect(cards(page).nth(2).locator('[data-redaction-count]')).toHaveText('1')
+
+  // One more, drawn over the top of page 1 in the viewer.
+  await panel.getByRole('button', { name: 'Segna sulla pagina' }).click()
+  const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
+  await expect(viewer.getByText('Pagina 1 di 10')).toBeVisible()
+  // (No zoom key here: the viewer's search field has the focus.)
+  const sheet = viewer.locator('[data-full="true"]')
+  await expect(sheet).toBeVisible()
+  const box = (await sheet.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.05, box.y + box.height * 0.02)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.12, { steps: 6 })
+  await page.mouse.up()
+  await expect(viewer.locator('[data-redaction-mark]')).toHaveCount(1)
+  const redactBar = viewer.getByRole('group', { name: 'Oscuramento' })
+  await expect(redactBar.getByText('3 aree segnate')).toBeVisible()
+
+  // Redacted from the viewer, once confirmed: the result in the tool.
+  await redactBar.getByRole('button', { name: 'Oscura…' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Oscurare definitivamente?' })
+  await expect(confirm).toContainText('le 3 aree segnate')
+  await confirm.getByRole('button', { name: 'Oscura', exact: true }).click()
+  await expect(viewer).toBeHidden()
+  const result = panel.locator('[data-redaction-result]')
+  await expect(result).toContainText('Oscurate 3 aree')
+  await expect(result.locator('[data-redaction-check]')).toHaveText(
+    '«locazione»: nessuna occorrenza rimasta',
+  )
+  await expect(panel.getByText('0 aree segnate')).toBeVisible()
+  await expect(bar.getByText('Nessun risultato')).toBeVisible()
+
+  // Not in the file either; the rest of the line is still there.
+  const streams = streamsOf(await downloadedPdf(page))
+  expect(streams).not.toContain(hexOf('locazione'))
+  expect(streams).toContain(hexOf('Clausole'))
+
+  // Undone: the text comes back.
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click()
+  await expect(bar.getByText('2 risultati')).toBeVisible()
+  await expect(result).toBeHidden()
+})

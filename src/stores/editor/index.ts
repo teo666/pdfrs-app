@@ -8,6 +8,7 @@ import { createDocumentData } from './documentData'
 import { createPages } from './pages'
 import { createPreferences } from './preferences'
 import { createPreviews } from './previews'
+import { createRedaction } from './redaction'
 import { createSaving } from './saving'
 import { createSearch } from './search'
 import type { EditorApi } from './types'
@@ -140,10 +141,22 @@ export const useEditorStore = defineStore('editor', () => {
   const { hasUnsavedDocuments, download, save, saveAs } = createSaving(ctx)
   const { search, searchHits, openSearch, closeSearch, setSearch, stepSearch, pageText } =
     createSearch(ctx)
+  const {
+    redacting,
+    confirmingRedaction,
+    redactionResult,
+    syncRedactions,
+    addRedaction,
+    removeRedaction,
+    markMatches,
+    startRedacting,
+    applyRedactions,
+  } = createRedaction(ctx)
 
   // Bound now that every function exists: sync() calls these in other areas.
   Object.assign(ctx.api, {
     syncAnnotations,
+    syncRedactions,
     syncPhotoPages,
     dropPreviews: previews.dropPreviews,
     scheduleBackground: previews.scheduleBackground,
@@ -260,6 +273,14 @@ export const useEditorStore = defineStore('editor', () => {
     setSearch,
     stepSearch,
     pageText,
+    redacting,
+    confirmingRedaction,
+    redactionResult,
+    addRedaction,
+    removeRedaction,
+    markMatches,
+    startRedacting,
+    applyRedactions,
     requestPreview,
     renderProgress,
     viewerPageId,

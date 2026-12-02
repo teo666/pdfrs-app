@@ -40,6 +40,7 @@ export default {
     nothingToCrop: 'Aucune marge blanche à retirer',
     uncropped: '1 page de nouveau entière | {n} pages de nouveau entières',
     saved: 'Enregistré dans « {name} »',
+    redactionMarked: '1 zone marquée à caviarder | {n} zones marquées à caviarder',
   },
   /** The buttons on the notices. */
   actions: {

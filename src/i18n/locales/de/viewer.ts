@@ -15,6 +15,8 @@ export default {
         'Die Bilder anzeigen, die schon auf der Seite sind, um sie zu entfernen oder herunterzuladen',
       crop: 'Zuschneiden',
       cropTitle: 'Seite zuschneiden: Ziehe die Seiten des Rahmens',
+      redact: 'Schwärzen',
+      redactTitle: 'Teile zum Schwärzen markieren: über die Seite ziehen',
       close: 'Vorschau schließen',
       closeTitle: 'Schließen (Esc)',
     },
@@ -138,6 +140,14 @@ export default {
     wholePage: 'Ganze Seite',
     wholePageTitle: 'Den Zuschnitt dieser Seite entfernen',
   },
+  redactLayer: {
+    bar: 'Schwärzung',
+    hint: 'Ziehe über die Seite, um die zu schwärzenden Teile zu markieren.',
+    count: '1 Bereich markiert | {n} Bereiche markiert',
+    done: 'Fertig',
+    apply: 'Schwärzen…',
+    remove: 'Diese Markierung entfernen',
+  },
   search: {
     label: 'Textsuche',
     field: 'Im Text suchen',
@@ -155,6 +165,8 @@ export default {
     nextTitle: 'Nächster (Eingabe, F3)',
     close: 'Suche schließen',
     closeTitle: 'Schließen (Esc)',
+    redactAll: 'Alle Treffer schwärzen',
+    redactAllTitle: 'Alle Treffer zum Schwärzen markieren (geschwärzt wird im Werkzeug Schwärzen)',
   },
   signaturePanel: {
     title: 'Unterschriften',

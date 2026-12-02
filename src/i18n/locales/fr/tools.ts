@@ -35,6 +35,10 @@ export default {
     watermark: { label: 'Filigrane', hint: 'Filigrane : un texte, comme « BROUILLON », sur toutes les pages ou sur celles sélectionnées' },
     pageNumbers: { label: 'Numéros', hint: 'Numéros de page, en-têtes et pieds de page' },
     crop: { label: 'Rogner', hint: 'Rogner les pages : à la main, ou en retirant les marges blanches' },
+    redact: {
+      label: 'Caviarder',
+      hint: 'Caviarder : retirer du fichier le texte et les images sous les zones marquées, même toutes les occurrences d’une recherche',
+    },
     merge: { label: 'Fusionner', hint: 'Fusionner plusieurs documents en un seul' },
     split: { label: 'Diviser', hint: 'Diviser le document en plusieurs parties' },
     nup: {
@@ -81,6 +85,7 @@ export default {
       watermark: 'Filigrane',
       pageNumbers: 'Numéros de page',
       crop: 'Rogner les pages',
+      redact: 'Caviarder des parties du document',
     },
     close: 'Fermer le panneau',
     locked: '« {name} » est protégé par mot de passe : déverrouillez-le pour utiliser cet outil.',
@@ -162,6 +167,60 @@ export default {
     reset: 'Rétablir les pages entières',
   },
 
+  redact: {
+    intro:
+      'Caviarder retire du fichier le texte, les images et les dessins sous les zones marquées, et les recouvre de noir : ce n’est pas un rectangle posé par-dessus. On marque d’abord les zones, puis on les caviarde toutes à la fois.',
+    noDocument: 'Ouvrez un document pour en caviarder des parties.',
+    mark: 'Marquer les zones',
+    markHint: 'La page s’ouvre : faites glisser sur les parties à caviarder.',
+    draw: 'Marquer sur la page',
+    fromSearch:
+      'Ou cherchez un texte et marquez toutes ses occurrences avec le bouton « Caviarder toutes les occurrences » de la barre de recherche.',
+    search: 'Rechercher dans le texte',
+    marked: '1 zone marquée | {n} zones marquées',
+    none: 'Aucune zone marquée.',
+    list: 'Zones à caviarder',
+    item: 'Page {page}',
+    show: 'Afficher la page {page}',
+    remove: 'Retirer la marque de la page {page}',
+    pendingNote:
+      'Les zones marquées et pas encore caviardées le sont de toute façon quand vous appliquez les modifications, enregistrez ou téléchargez.',
+    apply: 'Caviarder 1 zone… | Caviarder {n} zones…',
+    confirm: {
+      title: 'Caviarder définitivement ?',
+      what: 'Le texte, les images et les dessins sous la zone marquée sont retirés du fichier et recouverts de noir. | Le texte, les images et les dessins sous les {areas} zones marquées sont retirés du fichier et recouverts de noir.',
+      final: 'Tant que vous n’enregistrez pas, vous pouvez annuler ; dans le fichier enregistré, plus rien ne pourra être récupéré.',
+      cancel: 'Annuler',
+      apply: 'Caviarder',
+    },
+    result: {
+      title: 'Résultat du caviardage',
+      done: '1 zone caviardée (pages : {pages}) | {areas} zones caviardées (pages : {pages})',
+      glyphs: '1 caractère retiré | {n} caractères retirés',
+      images: '1 image réécrite | {n} images réécrites',
+      paths: '1 dessin retiré | {n} dessins retirés',
+      annotations: '1 annotation retirée | {n} annotations retirées',
+      remaining:
+        '« {query} » : plus aucune occurrence | « {query} » : encore 1 occurrence | « {query} » : encore {n} occurrences',
+      warnings: 'Avertissements',
+      onPages: '(pages {pages})',
+      undo: 'Annuler (⌘Z) le remet comme avant, tant que vous n’enregistrez pas.',
+    },
+    /** What the engine couldn't do exactly (RedactReport.warnings). */
+    warnings: {
+      type3: 'Police Type 3 : les cadres des caractères sont approximatifs.',
+      unknownCMap:
+        'Codage des caractères inconnu : tout le texte de l’opération qui touchait la zone a été retiré.',
+      vertical: 'Texte vertical : les cadres des caractères sont approximatifs.',
+      clipText: 'Texte utilisé comme découpe : vérifiez la page.',
+      partialPaths: 'Certains dessins ne touchent la zone qu’en partie : ils restent, couverts par le rectangle noir.',
+      imageDecode: 'Une image n’a pas pu être lue : elle a été remplacée en entier.',
+      formDepth: 'Contenu imbriqué trop profondément : une partie n’a pas été vérifiée.',
+      noFontSize: 'Texte sans taille de police : cadres approximatifs.',
+      pattern: 'Le contenu d’un motif de remplissage n’a pas été vérifié.',
+      other: 'Avertissement du moteur : {kind}.',
+    },
+  },
   watermark: {
     intro: 'Un texte répété sur les pages, comme « BROUILLON » ou « CONFIDENTIEL ». Ou une image, comme un logo, avec sa transparence. Il entre tout de suite dans le document et les miniatures le montrent tel quel ; Annuler ou l’Historique le retirent.',
     noDocument: 'Ouvrez un document pour y mettre un filigrane.',

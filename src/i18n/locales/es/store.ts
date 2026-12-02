@@ -40,6 +40,7 @@ export default {
     nothingToCrop: 'No hay márgenes blancos que quitar',
     uncropped: '1 página entera de nuevo | {n} páginas enteras de nuevo',
     saved: 'Guardado en «{name}»',
+    redactionMarked: 'Marcada 1 área para tachar | Marcadas {n} áreas para tachar',
   },
   /** The buttons on the notices. */
   actions: {

@@ -25,6 +25,10 @@ export default {
     watermark: { label: 'Filigrana', hint: 'Filigrana: un testo, come «BOZZA», su tutte le pagine o su quelle selezionate' },
     pageNumbers: { label: 'Numeri', hint: 'Numeri di pagina, intestazioni e piè di pagina' },
     crop: { label: 'Ritaglia', hint: 'Ritaglia le pagine: a mano, o togliendo i margini bianchi' },
+    redact: {
+      label: 'Oscura',
+      hint: 'Oscura: togli dal file testo e immagini sotto le aree che segni, anche tutte le occorrenze di una ricerca',
+    },
     merge: { label: 'Unisci', hint: 'Unisci più documenti in uno' },
     split: { label: 'Dividi', hint: 'Dividi il documento in più parti' },
     nup: { label: 'N per foglio', hint: 'Più pagine su ogni foglio, per stampare con meno carta' },
@@ -62,6 +66,7 @@ export default {
       watermark: 'Filigrana',
       pageNumbers: 'Numeri di pagina',
       crop: 'Ritaglia le pagine',
+      redact: 'Oscura parti del documento',
     },
     close: 'Chiudi il pannello',
     locked: '«{name}» è protetto da password: sbloccalo per usare questo strumento.',
@@ -143,6 +148,60 @@ export default {
     reset: 'Ripristina le pagine intere',
   },
 
+  redact: {
+    intro:
+      'Oscurare toglie dal file il testo, le immagini e i disegni sotto le aree segnate, e le copre di nero: non è un rettangolo appoggiato sopra. Prima si segnano le aree, poi si oscurano tutte insieme.',
+    noDocument: 'Apri un documento per oscurarne delle parti.',
+    mark: 'Segna le aree',
+    markHint: 'Si apre la pagina: trascina sopra le parti da oscurare.',
+    draw: 'Segna sulla pagina',
+    fromSearch:
+      'Oppure cerca un testo e segna tutte le sue occorrenze con il pulsante «Oscura tutte le occorrenze» della barra di ricerca.',
+    search: 'Cerca nel testo',
+    marked: '1 area segnata | {n} aree segnate',
+    none: 'Nessuna area segnata.',
+    list: 'Aree da oscurare',
+    item: 'Pagina {page}',
+    show: 'Mostra la pagina {page}',
+    remove: 'Togli il segno dalla pagina {page}',
+    pendingNote:
+      'Le aree segnate e non ancora oscurate si oscurano comunque quando applichi le modifiche, salvi o scarichi.',
+    apply: 'Oscura 1 area… | Oscura {n} aree…',
+    confirm: {
+      title: 'Oscurare definitivamente?',
+      what: 'Testo, immagini e disegni sotto l’area segnata vengono tolti dal file e coperti di nero. | Testo, immagini e disegni sotto le {areas} aree segnate vengono tolti dal file e coperti di nero.',
+      final: 'Finché non salvi puoi annullare; nel file salvato non si potrà più recuperare.',
+      cancel: 'Annulla',
+      apply: 'Oscura',
+    },
+    result: {
+      title: 'Risultato dell’oscuramento',
+      done: 'Oscurata 1 area (pagine: {pages}) | Oscurate {areas} aree (pagine: {pages})',
+      glyphs: '1 carattere tolto | {n} caratteri tolti',
+      images: '1 immagine riscritta | {n} immagini riscritte',
+      paths: '1 disegno tolto | {n} disegni tolti',
+      annotations: '1 annotazione tolta | {n} annotazioni tolte',
+      remaining:
+        '«{query}»: nessuna occorrenza rimasta | «{query}»: ancora 1 occorrenza | «{query}»: ancora {n} occorrenze',
+      warnings: 'Avvisi',
+      onPages: '(pagine {pages})',
+      undo: 'Annulla (⌘Z) lo riporta com’era, finché non salvi.',
+    },
+    /** What the engine couldn't do exactly (RedactReport.warnings). */
+    warnings: {
+      type3: 'Font Type 3: i riquadri dei caratteri sono approssimati.',
+      unknownCMap:
+        'Codifica dei caratteri sconosciuta: è stato tolto tutto il testo dell’operazione che toccava l’area.',
+      vertical: 'Testo verticale: i riquadri dei caratteri sono approssimati.',
+      clipText: 'Testo usato come ritaglio: controlla la pagina.',
+      partialPaths: 'Alcuni disegni toccano l’area solo in parte: restano, coperti dal riquadro nero.',
+      imageDecode: 'Un’immagine non si è potuta leggere: è stata sostituita per intero.',
+      formDepth: 'Contenuto annidato troppo in profondità: una parte non è stata controllata.',
+      noFontSize: 'Testo senza dimensione del font: riquadri approssimati.',
+      pattern: 'Il contenuto di un motivo di riempimento non è stato controllato.',
+      other: 'Avviso del motore: {kind}.',
+    },
+  },
   watermark: {
     intro: 'Un testo ripetuto sulle pagine, come «BOZZA» o «RISERVATO». Oppure un’immagine, come un logo, con la sua trasparenza. Entra subito nel documento e le miniature lo mostrano com’è; si toglie con Annulla o dalla Cronologia.',
     noDocument: 'Apri un documento per metterci una filigrana.',

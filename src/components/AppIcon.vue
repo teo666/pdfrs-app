@@ -105,6 +105,7 @@ const paths = {
     'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z',
     'M7 11V7a5 5 0 0 1 9.9-1',
   ],
+  redact: ['M3 5h18v6H3z', 'M3 15h8', 'M15 15h6', 'M3 19h12'],
   'chevron-left': ['m15 18-6-6 6-6'],
   'chevron-right': ['m9 18 6-6-6-6'],
   alert: [

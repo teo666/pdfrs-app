@@ -100,6 +100,7 @@ export default {
     part: 'Parte {n}',
     excluded: 'excluida',
     searchHits: '1 resultado de la búsqueda en esta página | {n} resultados de la búsqueda en esta página',
+    redactions: '1 área que tachar en esta página | {n} áreas que tachar en esta página',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

@@ -29,6 +29,10 @@ export default {
     watermark: { label: 'Watermark', hint: 'Watermark: a text, like “DRAFT”, on every page or on the selected ones' },
     pageNumbers: { label: 'Numbers', hint: 'Page numbers, headers and footers' },
     crop: { label: 'Crop', hint: 'Crop the pages: by hand, or by taking the white margins away' },
+    redact: {
+      label: 'Redact',
+      hint: 'Redact: take the text and images under the areas you mark out of the file, even every match of a search',
+    },
     merge: { label: 'Merge', hint: 'Merge several documents into one' },
     split: { label: 'Split', hint: 'Split the document into several parts' },
     nup: { label: 'N-up', hint: 'Several pages on each sheet, to print with less paper' },
@@ -69,6 +73,7 @@ export default {
       watermark: 'Watermark',
       pageNumbers: 'Page numbers',
       crop: 'Crop the pages',
+      redact: 'Redact parts of the document',
     },
     close: 'Close the panel',
     locked: '“{name}” is password protected: unlock it to use this tool.',
@@ -149,6 +154,60 @@ export default {
     reset: 'Restore whole pages',
   },
 
+  redact: {
+    intro:
+      'Redacting takes the text, images and drawings under the marked areas out of the file and covers them in black: it is not a box laid on top. First mark the areas, then redact them all at once.',
+    noDocument: 'Open a document to redact parts of it.',
+    mark: 'Mark the areas',
+    markHint: 'The page opens: drag over the parts to redact.',
+    draw: 'Mark on the page',
+    fromSearch:
+      'Or search for a text and mark every match with the “Redact every match” button of the search bar.',
+    search: 'Search the text',
+    marked: '1 area marked | {n} areas marked',
+    none: 'No area marked.',
+    list: 'Areas to redact',
+    item: 'Page {page}',
+    show: 'Show page {page}',
+    remove: 'Remove the mark from page {page}',
+    pendingNote:
+      'Areas marked and not redacted yet are redacted anyway when you apply the changes, save or download.',
+    apply: 'Redact 1 area… | Redact {n} areas…',
+    confirm: {
+      title: 'Redact for good?',
+      what: 'The text, images and drawings under the marked area are taken out of the file and covered in black. | The text, images and drawings under the {areas} marked areas are taken out of the file and covered in black.',
+      final: 'Until you save you can undo; in the saved file it can never be recovered.',
+      cancel: 'Cancel',
+      apply: 'Redact',
+    },
+    result: {
+      title: 'Redaction result',
+      done: 'Redacted 1 area (pages: {pages}) | Redacted {areas} areas (pages: {pages})',
+      glyphs: '1 character removed | {n} characters removed',
+      images: '1 image rewritten | {n} images rewritten',
+      paths: '1 drawing removed | {n} drawings removed',
+      annotations: '1 annotation removed | {n} annotations removed',
+      remaining:
+        '“{query}”: no match left | “{query}”: still 1 match | “{query}”: still {n} matches',
+      warnings: 'Warnings',
+      onPages: '(pages {pages})',
+      undo: 'Undo (⌘Z) brings it back as it was, until you save.',
+    },
+    /** What the engine couldn't do exactly (RedactReport.warnings). */
+    warnings: {
+      type3: 'Type 3 font: the boxes of the characters are approximate.',
+      unknownCMap:
+        'Unknown character encoding: all the text of the operation touching the area was removed.',
+      vertical: 'Vertical text: the boxes of the characters are approximate.',
+      clipText: 'Text used as a clip: check the page.',
+      partialPaths: 'Some drawings only partly touch the area: they stay, covered by the black box.',
+      imageDecode: 'An image could not be read: it was replaced as a whole.',
+      formDepth: 'Content nested too deep: part of it was not checked.',
+      noFontSize: 'Text without a font size: approximate boxes.',
+      pattern: 'The content of a fill pattern was not checked.',
+      other: 'Engine warning: {kind}.',
+    },
+  },
   watermark: {
     intro: 'A text repeated across the pages, like “DRAFT” or “CONFIDENTIAL”. Or an image, such as a logo, with its transparency. It goes into the document at once and the thumbnails show it as it is; Undo or the History take it away.',
     noDocument: 'Open a document to watermark it.',

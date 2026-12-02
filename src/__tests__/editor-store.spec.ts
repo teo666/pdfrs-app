@@ -36,6 +36,10 @@ vi.mock('pdfrs-editor', () => {
     photos?: Record<number, { pageSize: string; margin?: number }>
     /** Cropped pages → the part shown (same reason). */
     crops?: Record<number, { x: number; y: number; width: number; height: number }>
+    /** Areas marked to be redacted (same reason). */
+    redactions?: { id: number; page: number; x: number; y: number; width: number; height: number }[]
+    /** Pages whose text a redaction took away (same reason). */
+    redacted?: number[]
   }
 
   type Snapshot = { bytes: Uint8Array; pages: Page[]; annotations: unknown; meta: Meta; rev: number }
@@ -223,6 +227,7 @@ vi.mock('pdfrs-editor', () => {
         this.annotationList.length > 0 ||
         Object.keys(this.meta.pending).length > 0 ||
         (this.meta.removedImages ?? []).length > 0 ||
+        (this.meta.redactions ?? []).length > 0 ||
         this.pageList.some(
           (p, i) => p.pendingRotation !== 0 || p.markedForDeletion || p.id !== i + 1,
         )
@@ -419,9 +424,50 @@ vi.mock('pdfrs-editor', () => {
       this.meta.crops = { ...this.meta.crops }
       for (const page of pages) this.meta.crops[page] = rect
     }
-    /** Each page reads "Pagina N", and page 2 "Contratto di locazione" besides. */
+    /** Each page reads "Pagina N", and page 2 "Contratto di locazione" besides (until redacted). */
     textOf(page: number) {
+      if (this.meta.redacted?.includes(page)) return ''
       return page === 2 ? `Pagina ${page} Contratto di locazione` : `Pagina ${page}`
+    }
+    // Redaction: marks pending in `meta`, applied by taking the page's text away.
+    nextMark = 1
+    redactionMarks() {
+      return structuredClone(this.meta.redactions ?? [])
+    }
+    addRedaction(page: number, rect: { x: number; y: number; width: number; height: number }) {
+      this.page(page)
+      this.save()
+      const id = this.nextMark++
+      this.meta.redactions = [...(this.meta.redactions ?? []), { id, page, ...rect }]
+      return id
+    }
+    markMatches(matches: { page: number; rects: { x: number; y: number; width: number; height: number }[] }[]) {
+      const marks = matches.flatMap((match) => match.rects.map((rect) => ({ page: match.page, ...rect })))
+      if (marks.length === 0) return 0
+      this.save()
+      this.meta.redactions = [
+        ...(this.meta.redactions ?? []),
+        ...marks.map((mark) => ({ id: this.nextMark++, ...mark })),
+      ]
+      return marks.length
+    }
+    removeRedaction(id: number) {
+      if (!(this.meta.redactions ?? []).some((mark) => mark.id === id)) return
+      this.save()
+      this.meta.redactions = (this.meta.redactions ?? []).filter((mark) => mark.id !== id)
+    }
+    async applyRedactions() {
+      const marks = this.meta.redactions ?? []
+      if (marks.length === 0) return null
+      this.save()
+      const pages = [...new Set(marks.map((mark) => mark.page))]
+      this.meta.redactions = []
+      this.meta.redacted = [...(this.meta.redacted ?? []), ...pages]
+      this.bytes = new Uint8Array([this.bytes[0] ?? 0, 55])
+      return {
+        pages: pages.map((page) => ({ page, glyphs: 9, images: 0, inlineImages: 0, paths: 0, annotations: 0 })),
+        warnings: [{ page: pages[0]!, kind: 'type3' }],
+      }
     }
     async getPageText(page: number) {
       const text = this.textOf(page)
@@ -1982,5 +2028,74 @@ describe('text search', () => {
     expect(store.search.matches).toEqual([])
     expect(store.searchHits).toEqual({})
     expect(store.search.query).toBe('locazione') // kept for next time
+  })
+})
+
+describe('redaction', () => {
+  /** Waits for the search the store runs after a pause in typing. */
+  const settled = async (store: ReturnType<typeof useEditorStore>) => {
+    await vi.waitFor(() => expect(store.search.progress).toBeNull(), { timeout: 2000 })
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await vi.waitFor(() => expect(store.search.progress).toBeNull())
+  }
+
+  it('marks areas and every match of a search, undoably, then redacts them and looks again', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 3)])
+    const doc = store.active!
+
+    // A drawn area: pending, one undo step.
+    store.addRedaction(1, { x: 0.1, y: 0.1, width: 0.2, height: 0.1 })
+    expect(doc.redactions[1]).toMatchObject([{ page: 1, x: 0.1, width: 0.2 }])
+    expect(doc.hasPendingChanges).toBe(true)
+    store.undo()
+    expect(doc.redactions[1]).toBeUndefined()
+    store.redo()
+    expect(doc.redactions[1]).toHaveLength(1)
+
+    // Every match of a search: marked at once, and the tool opens.
+    store.openSearch()
+    store.setSearch({ query: 'locazione' })
+    await settled(store)
+    const query = { query: 'locazione', caseSensitive: false, wholeWord: false }
+    store.markMatches(store.search.matches, query)
+    expect(doc.redactions[2]).toHaveLength(1)
+    expect(store.activeTool).toBe('redact')
+    expect(store.notice?.message).toBe('Segnata 1 area da oscurare')
+
+    store.removeRedaction(doc.redactions[1]![0]!.id)
+    expect(doc.redactions[1]).toBeUndefined()
+
+    // Redacted: the marks are gone, the text looked for again, nothing left.
+    store.openViewer(2)
+    await store.applyRedactions()
+    expect(doc.redactions).toEqual({})
+    expect(store.redactionResult).toMatchObject({
+      documentId: doc.id,
+      areas: 1,
+      pages: 1,
+      checks: [{ query: 'locazione', remaining: 0 }],
+      report: { warnings: [{ page: 2, kind: 'type3' }] },
+    })
+    expect(store.redactionResult?.version).toBe(doc.baselineVersion)
+    expect(store.viewerPageId).toBeNull()
+    await settled(store)
+    expect(store.search.matches).toHaveLength(0)
+
+    // Undone: the text and the mark are back, the result is out of date.
+    store.undo()
+    expect(doc.redactions[2]).toHaveLength(1)
+    expect(store.redactionResult?.version).not.toBe(doc.baselineVersion)
+    await settled(store)
+    expect(store.search.matches).toHaveLength(1)
+  })
+
+  it('opens the viewer to draw marks on the first selected page', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 3)])
+    store.selectPage(3, 'only')
+    store.startRedacting()
+    expect(store.redacting).toBe(true)
+    expect(store.viewerPageId).toBe(3)
   })
 })

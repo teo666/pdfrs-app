@@ -14,6 +14,8 @@ export default {
       imagesTitle: 'Muestra las imágenes que ya hay en la página, para quitarlas o descargarlas',
       crop: 'Recortar',
       cropTitle: 'Recorta la página: arrastra los lados del recuadro',
+      redact: 'Tachar',
+      redactTitle: 'Marca las partes que tachar: arrastra sobre la página',
       close: 'Cerrar vista previa',
       closeTitle: 'Cerrar (Esc)',
     },
@@ -136,6 +138,14 @@ export default {
     wholePage: 'Página entera',
     wholePageTitle: 'Quita el recorte de esta página',
   },
+  redactLayer: {
+    bar: 'Tachado',
+    hint: 'Arrastra sobre la página para marcar las partes que tachar.',
+    count: '1 área marcada | {n} áreas marcadas',
+    done: 'Listo',
+    apply: 'Tachar…',
+    remove: 'Quitar esta marca',
+  },
   search: {
     label: 'Búsqueda en el texto',
     field: 'Buscar en el texto',
@@ -153,6 +163,8 @@ export default {
     nextTitle: 'Siguiente (Intro, F3)',
     close: 'Cerrar la búsqueda',
     closeTitle: 'Cerrar (Esc)',
+    redactAll: 'Tachar todas las coincidencias',
+    redactAllTitle: 'Marca todas las coincidencias para tacharlas (se tachan desde la herramienta Tachar)',
   },
   signaturePanel: {
     title: 'Firmas',

@@ -98,6 +98,7 @@ export default {
     part: 'Part {n}',
     excluded: 'excluded',
     searchHits: '1 search match on this page | {n} search matches on this page',
+    redactions: '1 area to redact on this page | {n} areas to redact on this page',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

@@ -32,6 +32,10 @@ export default {
     watermark: { label: 'Wasserzeichen', hint: 'Wasserzeichen: ein Text wie „ENTWURF“ auf allen oder den ausgewählten Seiten' },
     pageNumbers: { label: 'Nummern', hint: 'Seitenzahlen, Kopf- und Fußzeilen' },
     crop: { label: 'Zuschneiden', hint: 'Seiten zuschneiden: von Hand oder durch Entfernen der weißen Ränder' },
+    redact: {
+      label: 'Schwärzen',
+      hint: 'Schwärzen: Text und Bilder unter den markierten Bereichen aus der Datei entfernen, auch alle Treffer einer Suche',
+    },
     merge: { label: 'Verbinden', hint: 'Mehrere Dokumente zu einem verbinden' },
     split: { label: 'Aufteilen', hint: 'Das Dokument in mehrere Teile aufteilen' },
     nup: {
@@ -81,6 +85,7 @@ export default {
       watermark: 'Wasserzeichen',
       pageNumbers: 'Seitenzahlen',
       crop: 'Seiten zuschneiden',
+      redact: 'Teile des Dokuments schwärzen',
     },
     close: 'Bereich schließen',
     locked: '„{name}“ ist passwortgeschützt: entsperre es, um dieses Werkzeug zu verwenden.',
@@ -162,6 +167,60 @@ export default {
     reset: 'Ganze Seiten wiederherstellen',
   },
 
+  redact: {
+    intro:
+      'Schwärzen entfernt Text, Bilder und Zeichnungen unter den markierten Bereichen aus der Datei und deckt sie schwarz ab: Es ist kein Rechteck, das nur darüber liegt. Erst markierst du die Bereiche, dann werden alle auf einmal geschwärzt.',
+    noDocument: 'Öffne ein Dokument, um Teile davon zu schwärzen.',
+    mark: 'Bereiche markieren',
+    markHint: 'Die Seite öffnet sich: Ziehe über die Teile, die geschwärzt werden sollen.',
+    draw: 'Auf der Seite markieren',
+    fromSearch:
+      'Oder suche einen Text und markiere alle Treffer mit der Schaltfläche „Alle Treffer schwärzen“ in der Suchleiste.',
+    search: 'Im Text suchen',
+    marked: '1 Bereich markiert | {n} Bereiche markiert',
+    none: 'Kein Bereich markiert.',
+    list: 'Zu schwärzende Bereiche',
+    item: 'Seite {page}',
+    show: 'Seite {page} anzeigen',
+    remove: 'Markierung auf Seite {page} entfernen',
+    pendingNote:
+      'Markierte, noch nicht geschwärzte Bereiche werden trotzdem geschwärzt, wenn du die Änderungen anwendest, speicherst oder herunterlädst.',
+    apply: '1 Bereich schwärzen… | {n} Bereiche schwärzen…',
+    confirm: {
+      title: 'Endgültig schwärzen?',
+      what: 'Text, Bilder und Zeichnungen unter dem markierten Bereich werden aus der Datei entfernt und schwarz abgedeckt. | Text, Bilder und Zeichnungen unter den {areas} markierten Bereichen werden aus der Datei entfernt und schwarz abgedeckt.',
+      final: 'Bis du speicherst, kannst du es rückgängig machen; in der gespeicherten Datei lässt es sich nicht mehr wiederherstellen.',
+      cancel: 'Abbrechen',
+      apply: 'Schwärzen',
+    },
+    result: {
+      title: 'Ergebnis der Schwärzung',
+      done: '1 Bereich geschwärzt (Seiten: {pages}) | {areas} Bereiche geschwärzt (Seiten: {pages})',
+      glyphs: '1 Zeichen entfernt | {n} Zeichen entfernt',
+      images: '1 Bild neu geschrieben | {n} Bilder neu geschrieben',
+      paths: '1 Zeichnung entfernt | {n} Zeichnungen entfernt',
+      annotations: '1 Anmerkung entfernt | {n} Anmerkungen entfernt',
+      remaining:
+        '„{query}“: kein Treffer mehr | „{query}“: noch 1 Treffer | „{query}“: noch {n} Treffer',
+      warnings: 'Hinweise',
+      onPages: '(Seiten {pages})',
+      undo: 'Rückgängig (⌘Z) stellt es wieder her, solange du nicht speicherst.',
+    },
+    /** What the engine couldn't do exactly (RedactReport.warnings). */
+    warnings: {
+      type3: 'Type-3-Schrift: Die Rahmen der Zeichen sind ungefähr.',
+      unknownCMap:
+        'Unbekannte Zeichenkodierung: Der ganze Text der Operation, die den Bereich berührte, wurde entfernt.',
+      vertical: 'Vertikaler Text: Die Rahmen der Zeichen sind ungefähr.',
+      clipText: 'Text als Beschneidung verwendet: Prüfe die Seite.',
+      partialPaths: 'Einige Zeichnungen berühren den Bereich nur teilweise: Sie bleiben, vom schwarzen Rechteck verdeckt.',
+      imageDecode: 'Ein Bild konnte nicht gelesen werden: Es wurde ganz ersetzt.',
+      formDepth: 'Zu tief verschachtelter Inhalt: Ein Teil wurde nicht geprüft.',
+      noFontSize: 'Text ohne Schriftgröße: ungefähre Rahmen.',
+      pattern: 'Der Inhalt eines Füllmusters wurde nicht geprüft.',
+      other: 'Hinweis der Engine: {kind}.',
+    },
+  },
   watermark: {
     intro: 'Ein Text quer über die Seiten, etwa „ENTWURF“ oder „VERTRAULICH“. Oder ein Bild, etwa ein Logo, mit seiner Transparenz. Er kommt sofort ins Dokument, die Miniaturen zeigen ihn, wie er wird; Rückgängig oder der Verlauf entfernen ihn.',
     noDocument: 'Öffne ein Dokument, um ein Wasserzeichen hinzuzufügen.',

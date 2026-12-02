@@ -122,6 +122,7 @@ export function createCore(prefs: Preferences) {
     state.unsaved = inner.neverSaved || doc.hasUnsavedChanges()
     state.fileName = inner.handle?.name ?? null
     api.syncAnnotations(state, inner)
+    api.syncRedactions(state, inner)
     api.syncPhotoPages(state, inner)
     if (doc.getBytes() !== inner.baseline) {
       inner.baseline = doc.getBytes()
@@ -190,6 +191,7 @@ export function createCore(prefs: Preferences) {
       images: null,
       imagePlacements: {},
       pageBoxes: null,
+      redactions: {},
       history: [],
       photoPages: {},
       outline: null,
