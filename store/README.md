@@ -12,8 +12,10 @@ Tutto quello che chiedono Chrome Web Store, Microsoft Edge Add-ons e Firefox Add
 | `icon-128.png` | Icona dello store: disegno 96×96 in un quadrato trasparente 128×128, come chiede Chrome. |
 | `promo-440x280.png` | Tessera promozionale piccola (Chrome, facoltativa ma consigliata). |
 | `marquee-1400x560.png` | Banner grande (Chrome, serve solo se l’estensione viene messa in evidenza). |
+| `promo-video.mp4` | Video promozionale in inglese, ~60 s, 1920×1080: tutte le funzioni. Da caricare su YouTube per Chrome. |
+| `promo-split-merge.mp4` | Video in inglese, ~53 s, 1920×1080: unire, trascinare pagine tra documenti, dividere. |
 
-Le immagini si rifanno con `node scripts/make-store-images.mjs [documento.pdf]`. Con un PDF usa quello, altrimenti un documento d’esempio generato. Quelle di adesso sono fatte con `ST62T30B.PDF`.
+I video si rifanno con `node scripts/make-promo-video.mjs [overview|split-merge]` (senza argomento tutti e due; serve `ffmpeg`): registra l’app con i documenti d’esempio, con titoli e puntatore disegnati nella pagina. Le immagini si rifanno con `node scripts/make-store-images.mjs [documento.pdf]`. Con un PDF usa quello, altrimenti un documento d’esempio generato. Quelle di adesso sono fatte con `ST62T30B.PDF`.
 
 L’informativa sulla privacy è pubblicata con il sito: <https://teo666.github.io/pdfrs-app/privacy.html> (`public/privacy.html`).
 
@@ -35,7 +37,8 @@ Serve un account sviluppatore: <https://chrome.google.com/webstore/devconsole>. 
    - categoria: Strumenti / Produttività;
    - icona: `icon-128.png`;
    - screenshot: `screenshots/<lingua>/` (ne bastano da uno a cinque);
-   - tessera piccola: `promo-440x280.png`; banner: `marquee-1400x560.png`.
+   - tessera piccola: `promo-440x280.png`; banner: `marquee-1400x560.png`;
+   - video promozionale: Chrome accetta solo un link YouTube, uno solo. Carica `promo-video.mp4` su YouTube (anche «non in elenco») e incolla il link; `promo-split-merge.mp4` serve per YouTube, il sito o i social.
 3. **Privacy**:
    - *Scopo unico*: «Modificare file PDF nel browser, sul computer dell’utente».
    - *Permessi*: nessuno da giustificare. Il manifest non ne chiede.
