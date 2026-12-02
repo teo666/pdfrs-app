@@ -4,7 +4,14 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Locator, type Page } from './fixtures'
 
-import { bigPdf, imagePlacements, outlinedPdf, permissionsOf, restrictedPdf } from './big-pdf'
+import {
+  bigPdf,
+  imagePlacements,
+  labelledPdf,
+  outlinedPdf,
+  permissionsOf,
+  restrictedPdf,
+} from './big-pdf'
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
 
@@ -1999,4 +2006,95 @@ test('crop: a box dragged in the viewer, white margins taken away, whole pages b
   await expect(panel.getByText(/pagin[ae] ritagliat[ae]/)).toBeHidden()
   await page.keyboard.press('ControlOrMeta+z')
   await expect.poll(() => ratio(1)).not.toBeCloseTo(whole, 2)
+})
+
+test('search: ⌘F finds the text, lights it up on the cards and in the viewer, steps through it; the text copies', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  const chooserPromise = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Apri file' }).first().click()
+  await (await chooserPromise).setFiles({
+    name: 'contratto.pdf',
+    mimeType: 'application/pdf',
+    buffer: await labelledPdf(),
+  })
+  await expectAllThumbnails(page, 10)
+
+  await page.keyboard.press('ControlOrMeta+f')
+  const bar = page.getByRole('search', { name: 'Ricerca nel testo' })
+  const field = bar.getByRole('searchbox', { name: 'Cerca nel testo' })
+  await expect(field).toBeFocused()
+  await field.fill('locazione')
+  await expect(bar.getByText('2 risultati')).toBeVisible()
+  // Lit up on the cards of pages 2 and 3, with a count.
+  await expect(cards(page).nth(1).locator('[data-search-hit]')).toHaveCount(1)
+  await expect(cards(page).nth(2).locator('[data-search-hit]')).toHaveCount(1)
+  await expect(cards(page).nth(0).locator('[data-search-hit]')).toHaveCount(0)
+  await expect(cards(page).nth(1).locator('[data-search-count]')).toHaveText('1')
+
+  // Enter: the viewer opens on the first match, with the search bar in it.
+  await field.press('Enter')
+  const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
+  await expect(viewer.getByText('Pagina 2 di 10')).toBeVisible()
+  const inViewer = viewer.getByRole('search', { name: 'Ricerca nel testo' })
+  await expect(inViewer.getByText('1 di 2')).toBeVisible()
+  const current = viewer.locator('[data-search-current]')
+  await expect(current).toHaveCount(1)
+  // On the line of text, near the top left of the page.
+  const pageBox = (await viewer.locator('[data-full]').boundingBox())!
+  const hit = (await current.boundingBox())!
+  expect(hit.y - pageBox.y).toBeLessThan(pageBox.height * 0.15)
+  expect(hit.width).toBeGreaterThan(20)
+
+  await page.keyboard.press('F3')
+  await expect(viewer.getByText('Pagina 3 di 10')).toBeVisible()
+  await expect(inViewer.getByText('2 di 2')).toBeVisible()
+  const viewerField = inViewer.getByRole('searchbox')
+  await viewerField.press('Enter') // round the end
+  await expect(viewer.getByText('Pagina 2 di 10')).toBeVisible()
+  await viewerField.press('Shift+Enter')
+  await expect(viewer.getByText('Pagina 3 di 10')).toBeVisible()
+
+  // Accents don't count by default; whole words and case on request.
+  await viewerField.fill('citta')
+  await expect(inViewer.getByText('1 risultato')).toBeVisible()
+  await viewerField.fill('loca')
+  await expect(inViewer.getByText('2 risultati')).toBeVisible()
+  await inViewer.getByRole('button', { name: 'Solo parole intere' }).click()
+  await expect(inViewer.getByText('Nessun risultato')).toBeVisible()
+  await inViewer.getByRole('button', { name: 'Solo parole intere' }).click()
+  await inViewer.getByRole('button', { name: 'Maiuscole e minuscole' }).click()
+  await viewerField.fill('Contratto')
+  await expect(inViewer.getByText('1 risultato')).toBeVisible()
+  await viewerField.fill('contratto')
+  await expect(inViewer.getByText('Nessun risultato')).toBeVisible()
+
+  // Esc closes the search, not the viewer.
+  await viewerField.press('Escape')
+  await expect(inViewer).toBeHidden()
+  await expect(viewer).toBeVisible()
+  await expect(viewer.locator('[data-search-hit]')).toHaveCount(0)
+
+  // Selecting the text with the mouse, and copying it.
+  await page.keyboard.press('ArrowLeft')
+  await expect(viewer.getByText('Pagina 2 di 10')).toBeVisible()
+  const words = viewer.locator('[data-text-layer] span')
+  const from = (await words.filter({ hasText: 'Contratto' }).boundingBox())!
+  const to = (await words.filter({ hasText: 'locazione' }).boundingBox())!
+  await page.mouse.move(from.x + 1, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width - 1, to.y + to.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await page.keyboard.press('ControlOrMeta+c')
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('Contratto di locazione')
+
+  // ⌘F in the viewer opens the bar there, with what was looked for last.
+  await page.keyboard.press('ControlOrMeta+f')
+  await expect(inViewer.getByRole('searchbox')).toBeFocused()
+  await expect(inViewer.getByRole('searchbox')).toHaveValue('contratto')
 })

@@ -431,6 +431,7 @@ async function animateReorder(lo: number, hi: number, apply: () => void) {
           doc.annotations,
           doc.splitParts,
           doc.imagePlacements,
+          store.searchHits,
         ]"
         :page="page"
         :position="index + 1"
@@ -439,6 +440,7 @@ async function animateReorder(lo: number, hi: number, apply: () => void) {
         :annotations="doc.annotations"
         :split-parts="doc.splitParts"
         :image-placements="doc.imagePlacements"
+        :search-hits="store.searchHits"
         :disabled="doc.busy"
         :data-kept="kept || undefined"
         :class="kept ? 'pointer-events-none !absolute top-0 -left-[99999px]' : undefined"

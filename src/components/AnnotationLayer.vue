@@ -16,6 +16,11 @@ const props = defineProps<{
   pageWidth: number
   pageHeight: number
   selectedId: AnnotationId | null
+  /**
+   * The page under the signatures takes the pointer (the text layer, to
+   * select text): only the signatures themselves catch it here.
+   */
+  passThrough?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -163,11 +168,15 @@ function startDrag(event: PointerEvent, annotation: AnnotationView, mode: DragMo
 
 <template>
   <!-- A click on the page itself (not on a signature) clears the selection. -->
-  <div class="absolute inset-0" @pointerdown.self="emit('select', null)">
+  <div
+    class="absolute inset-0"
+    :class="{ 'pointer-events-none': passThrough }"
+    @pointerdown.self="emit('select', null)"
+  >
     <div
       v-for="annotation in annotations"
       :key="annotation.id"
-      class="absolute cursor-move touch-none select-none"
+      class="pointer-events-auto absolute cursor-move touch-none select-none"
       :class="
         selectedId === annotation.id
           ? 'outline-2 outline-offset-2 outline-accent outline-dashed'

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import AppButton from './AppButton.vue'
 import IconButton from './IconButton.vue'
 import InlineRename from './InlineRename.vue'
+import SearchBar from './SearchBar.vue'
 import { canSaveToFiles } from '@/lib/fileAccess'
 import { pickFiles } from '@/lib/files'
 import { useEditorStore, type DocumentState } from '@/stores/editor'
@@ -107,6 +108,13 @@ const summary = computed(() => {
         :disabled="!doc.canRedo || doc.busy"
         @click="store.redo()"
       />
+      <IconButton
+        icon="search"
+        :label="t('app.toolbar.search')"
+        :title="t('app.toolbar.searchTitle', { shortcut: `${mod}F` })"
+        :class="store.search.open ? 'text-accent' : ''"
+        @click="store.search.open ? store.closeSearch() : store.openSearch()"
+      />
     </div>
 
     <div class="flex items-center gap-1.5">
@@ -172,6 +180,9 @@ const summary = computed(() => {
         {{ t('app.toolbar.download') }}
       </AppButton>
     </div>
+
+    <!-- The text search (⌘F), on its own row. -->
+    <SearchBar v-if="store.search.open" class="basis-full" />
 
     <!-- Actions on the selected pages, while there are any. -->
     <div

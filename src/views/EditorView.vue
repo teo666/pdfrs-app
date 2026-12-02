@@ -45,6 +45,20 @@ function onKeyDown(event: KeyboardEvent) {
     void (event.shiftKey ? store.saveAs() : store.save())
     return
   }
+  // The text search: ⌘F opens it (or takes the focus back to it), F3 steps
+  // through the matches - the viewer and the fields included.
+  if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+    if (!store.active || store.active.locked) return
+    event.preventDefault()
+    store.openSearch()
+    return
+  }
+  if (event.key === 'F3' && store.active && !store.active.locked) {
+    event.preventDefault()
+    if (!store.search.open) store.openSearch()
+    else store.stepSearch(event.shiftKey ? -1 : 1)
+    return
+  }
   // The viewer has its own keys, and editing from behind it would be invisible.
   if (store.viewerPageId !== null) return
   const target = event.target as HTMLElement | null

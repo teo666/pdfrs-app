@@ -41,6 +41,8 @@ export default {
     undoTitle: 'Rückgängig ({shortcut})',
     redo: 'Wiederholen',
     redoTitle: 'Wiederholen ({shortcut})',
+    search: 'Im Text suchen',
+    searchTitle: 'Im Text des Dokuments suchen ({shortcut})',
     insert: 'Seiten einfügen',
     blankPage: 'Leere Seite',
     blankPageAfterSelection: 'Eine leere Seite nach den ausgewählten Seiten einfügen, so groß wie die davor',
@@ -98,6 +100,7 @@ export default {
     was: 'vorher {n}',
     part: 'Teil {n}',
     excluded: 'ausgelassen',
+    searchHits: '1 Suchtreffer auf dieser Seite | {n} Suchtreffer auf dieser Seite',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AnnotationId, PageId, TextContent } from 'pdfrs-editor'
 
@@ -11,8 +11,11 @@ import CropLayer from './CropLayer.vue'
 import ImageLayer from './ImageLayer.vue'
 import PdfImageBar from './PdfImageBar.vue'
 import PhotoPageBar from './PhotoPageBar.vue'
+import SearchBar from './SearchBar.vue'
+import SearchHighlights from './SearchHighlights.vue'
 import SignaturePanel from './SignaturePanel.vue'
 import TextEditPanel from './TextEditPanel.vue'
+import TextSelectLayer from './TextSelectLayer.vue'
 import ViewerHeader from './ViewerHeader.vue'
 import { useCropDraft } from '@/composables/useCropDraft'
 import { usePageRender } from '@/composables/usePageRender'
@@ -105,6 +108,29 @@ watch(
   },
   { immediate: true },
 )
+
+// --- Text: the search's matches, and selecting it -------------------------
+
+/** The search's matches on this page, and the one being shown if it's here. */
+const pageHits = computed(() => store.searchHits[props.pageId] ?? [])
+const currentHit = computed(() => {
+  const match = store.search.matches[store.search.current]
+  return match?.page === props.pageId ? match.rects : []
+})
+// The match being shown is brought into view (the page can be bigger than the window).
+watch(
+  [currentHit, shown],
+  async () => {
+    await nextTick()
+    scroller.value
+      ?.querySelector('[data-search-current]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  },
+  { flush: 'post' },
+)
+
+/** The text can be selected while no tool that uses the pointer on the page is out. */
+const textSelectable = computed(() => !signing.value && !showingImages.value && !store.cropping)
 
 // --- Editing a text already placed ----------------------------------------
 
@@ -219,7 +245,8 @@ onBeforeUnmount(() => {
 <template>
   <dialog
     ref="dialog"
-    class="m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0 text-white backdrop:bg-black/80"
+    tabindex="-1"
+    class="m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0 text-white outline-none backdrop:bg-black/80"
     :aria-label="t('viewer.pageViewer.dialog')"
     @cancel="onCancel"
     @keydown="onKeyDown"
@@ -289,7 +316,21 @@ onBeforeUnmount(() => {
                     :class="{ 'opacity-50': page?.markedForDeletion }"
                     :data-full="!shown.placeholder"
                   />
+                  <SearchHighlights
+                    v-if="pageHits.length"
+                    :rects="pageHits"
+                    :current="currentHit"
+                  />
+                  <TextSelectLayer
+                    v-if="textSelectable && !shown.placeholder"
+                    :page-id="pageId"
+                    :version="doc.baselineVersion"
+                    :page-width="shown.width * zoom"
+                    :page-height="shown.height * zoom"
+                    @pointerdown="selectedAnnotation = null"
+                  />
                   <AnnotationLayer
+                    :pass-through="textSelectable"
                     :annotations="pageAnnotations"
                     :rotation="rotation"
                     :page-width="shown.width * zoom"
@@ -329,6 +370,13 @@ onBeforeUnmount(() => {
               />
             </div>
           </div>
+
+          <!-- The text search, over the top right of the page area. -->
+          <SearchBar
+            v-if="store.search.open"
+            dark
+            class="absolute top-3 right-4 z-20 max-w-[calc(100%-2rem)]"
+          />
 
           <!-- A photo's page: A4, Letter or its own size; and the default for the next ones. -->
           <PhotoPageBar :doc="doc" :page-id="pageId" />

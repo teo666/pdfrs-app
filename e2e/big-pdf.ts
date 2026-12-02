@@ -55,3 +55,21 @@ export async function permissionsOf(bytes: Uint8Array): Promise<{ print: boolean
   await wasm.default({ module_or_path: await readFile(fileURLToPath(new URL('pdfrs_bg.wasm', pkg))) })
   return wasm.read_permissions(new Uint8Array(bytes))
 }
+
+/** The 10-page fixture with a different line of text on each page (page 5 with accents). */
+export async function labelledPdf(): Promise<Buffer> {
+  const wasm = await import(new URL('pdfrs.js', pkg).href)
+  await wasm.default({ module_or_path: await readFile(fileURLToPath(new URL('pdfrs_bg.wasm', pkg))) })
+  const source = await readFile(fileURLToPath(new URL('./fixtures/ten_pages.pdf', import.meta.url)))
+  const texts = [
+    'Indice generale',
+    'Contratto di locazione',
+    'Clausole della locazione',
+    'Allegato tecnico',
+    'Città e caffè',
+  ]
+  const items = Array.from({ length: 10 }, (_, i) => ({ page: i + 1, text: texts[i] ?? `Foglio ${i + 1}` }))
+  return Buffer.from(
+    await wasm.page_labels_pdf(new Uint8Array(source), { items, position: 'top-left', size: 18 }),
+  )
+}
