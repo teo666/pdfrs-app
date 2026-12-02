@@ -118,6 +118,8 @@ export interface DocumentState {
    * never saved at all.
    */
   unsaved: boolean
+  /** How big the file is, in bytes, as last opened or applied (pending edits not counted). */
+  byteSize: number
   /** The file "Salva" writes to (its name), when there is one: see `DocumentInternals.handle`. */
   fileName: string | null
   /** Object URLs of the rendered thumbnails for the current baseline, by page id. */

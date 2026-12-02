@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatBytes } from '@/lib/format'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -95,6 +96,12 @@ const summary = computed(() => {
       </div>
       <p class="text-xs text-fg-muted">
         {{ summary }}
+        <span
+          v-if="doc.byteSize > 0"
+          data-file-size
+          :title="doc.hasPendingChanges ? t('app.toolbar.fileSizePending') : t('app.toolbar.fileSizeTitle')"
+          >· {{ formatBytes(doc.byteSize) }}</span
+        >
         <span v-if="doc.hasPendingChanges" class="text-warning">{{
           t('app.toolbar.pending')
         }}</span>

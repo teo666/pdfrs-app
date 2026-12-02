@@ -60,6 +60,8 @@ export default {
     saveAs: 'Speichern unter…',
     saveAsTitle: 'In einer Datei deiner Wahl speichern ({shortcut})',
     unsaved: '· nicht gespeichert',
+    fileSizeTitle: 'Dateigröße',
+    fileSizePending: 'Größe der Datei, wie sie jetzt ist: nicht angewendete Änderungen zählen nicht mit',
     selectionActions: 'Aktionen für die ausgewählten Seiten',
     selected: '1 Seite ausgewählt | {n} Seiten ausgewählt',
     selectAll: 'Alle auswählen',
