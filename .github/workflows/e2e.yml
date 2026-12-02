@@ -3,8 +3,10 @@
 #
 # The engine comes from teo666/pdfrs: a branch with the same name as this
 # one if there is one (so a change made in both repositories is tested
-# together, as on a developer's machine), otherwise main. Run by hand, any
-# branch, tag or commit of pdfrs.
+# together, as on a developer's machine). Otherwise, for a pull request
+# stacked on others, the first branch down the stack (its base, the base's
+# base...) that has one; otherwise main. Run by hand, any branch, tag or
+# commit of pdfrs.
 #
 # Chromium on every run. Firefox and WebKit come later (TODO 17 in pdfrs):
 # they need fixes in the tests first.
@@ -22,6 +24,8 @@ on:
 
 permissions:
   contents: read
+  # To walk down a stack of pull requests (see "Which engine").
+  pull-requests: read
 
 # A newer push to the same pull request makes the running one pointless.
 concurrency:
@@ -40,15 +44,23 @@ jobs:
       - name: Which engine
         id: engine
         env:
+          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
           CHOSEN: ${{ inputs.pdfrs_ref }}
         run: |
+          has_engine() { git ls-remote --exit-code --heads https://github.com/teo666/pdfrs.git "$1" > /dev/null; }
+          ref=main
           if [ -n "$CHOSEN" ]; then
             ref="$CHOSEN"
-          elif git ls-remote --exit-code --heads https://github.com/teo666/pdfrs.git "$BRANCH" > /dev/null; then
-            ref="$BRANCH"
           else
-            ref=main
+            # This branch, then down the stack of open pull requests.
+            branch="$BRANCH"
+            for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+              if has_engine "$branch"; then ref="$branch"; break; fi
+              base=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json baseRefName --jq '.[0].baseRefName // empty')
+              if [ -z "$base" ] || [ "$base" = main ]; then break; fi
+              branch="$base"
+            done
           fi
           echo "pdfrs at $ref"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
