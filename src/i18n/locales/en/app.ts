@@ -71,6 +71,9 @@ export default {
     restore: 'Restore',
     extract: 'Extract to a new document',
     extractTitle: 'Copy the selected pages, as they appear, to a new document',
+    duplicate: 'Duplicate',
+    duplicateTitle: 'Duplicate the selected pages, with the copies right after them',
+    duplicateNotBlock: 'Only one page, or pages next to each other, can be duplicated',
   },
   /** The grid of pages. */
   grid: {

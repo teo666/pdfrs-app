@@ -110,6 +110,24 @@ export function createPages(ctx: EditorContext) {
    * An empty page, the size of the page before it as shown: after the last
    * selected page, or at the end. One undoable step.
    */
+  /**
+   * Duplicates the selected pages - one, or a block of pages next to each
+   * other - with the copies right after them (see `PdfDocument
+   * .duplicatePages`). The copies come out selected, the first in view.
+   */
+  const duplicateSelected = async () => {
+    let copies: PageId[] = []
+    await runBusy(async (doc) => {
+      copies = await doc.duplicatePages(selectedPages())
+    })
+    const state = active.value
+    if (!state || copies.length === 0) return
+    // The insert changed the baseline, so the selection was cleared: the copies take it.
+    revealPage(copies[0] as PageId)
+    for (const id of copies) state.selection.add(id)
+    notify(t('store.notices.duplicated', copies.length))
+  }
+
   const insertBlankPage = () =>
     runBusy(async (doc, state) => {
       const at = insertionIndex(state)
@@ -315,6 +333,7 @@ export function createPages(ctx: EditorContext) {
     goToHistory,
     toggleDelete,
     insertBlankPage,
+    duplicateSelected,
     addWatermark,
     addImageWatermark,
     addPageLabels,

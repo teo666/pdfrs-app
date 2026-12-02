@@ -24,6 +24,7 @@ export default {
   resetCrop: 'Page {page} entière | {count} pages entières',
   pageLabels: 'Numéro de page sur la page {page} | Numéros de page sur {count} pages',
   blankPage: 'Insérer une page blanche en position {position}',
+  duplicatePages: 'Dupliquer la page {position} | Dupliquer {count} pages à partir de la position {position}',
   fillField: 'Remplir « {name} »',
   resetField: 'Réinitialiser « {name} »',
   flattenForm: 'Aplatir le formulaire (1 champ) | Aplatir le formulaire ({count} champs)',

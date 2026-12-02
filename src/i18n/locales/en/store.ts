@@ -24,6 +24,7 @@ export default {
     watermarked: 'Watermark added to 1 page | Watermark added to {n} pages',
     pageLabels: 'Numbers added to 1 page | Numbers added to {n} pages',
     blankPage: 'Blank page inserted at position {position}',
+    duplicated: 'Page duplicated | {n} pages duplicated',
     moved: 'Moved 1 page to “{target}” | Moved {n} pages to “{target}”',
     copied: 'Copied 1 page to “{target}” | Copied {n} pages to “{target}”',
     created: 'Created “{name}”: the original is unchanged',

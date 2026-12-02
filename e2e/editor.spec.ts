@@ -379,6 +379,39 @@ test('opens a page full size and walks through the pages in their current order'
   await expect.poll(() => pageIds(page)).toEqual([1, 2, 3, 4])
 })
 
+test('duplicates a page or a block of pages right after it, the copies selected; not pages apart', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await openFiles(page, 'ten_pages.pdf')
+  await expectAllThumbnails(page, 10)
+  const thumb = (index: number) => cards(page).nth(index).getByRole('checkbox', { name: /Seleziona/ })
+  const bar = page.getByRole('toolbar', { name: 'Azioni sulle pagine selezionate' })
+  const duplicate = bar.getByRole('button', { name: 'Duplica' })
+
+  // Pages 3-5: the copies come right after them, and they're what's selected.
+  await thumb(2).click()
+  await thumb(4).click({ modifiers: ['Shift'] })
+  await duplicate.click()
+  await expect(cards(page)).toHaveCount(13)
+  await expect(page.getByText('3 pagine duplicate')).toBeVisible()
+  await expect.poll(() => pageIds(page)).toEqual([1, 2, 3, 4, 5, 11, 12, 13, 6, 7, 8, 9, 10])
+  await expect(bar).toContainText('3 pagine selezionate')
+  await expectAllThumbnails(page, 13)
+
+  // Pages apart can't be duplicated: the button says why.
+  await thumb(0).click()
+  await thumb(3).click({ modifiers: ['ControlOrMeta'] })
+  await expect(duplicate).toBeDisabled()
+  await expect(duplicate).toHaveAttribute('title', /una dopo l'altra/)
+
+  // One undo takes the copies away; it's a step of the history.
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(cards(page)).toHaveCount(10)
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect(cards(page)).toHaveCount(13)
+})
+
 test('selects pages, acts on them together, drags them as a block and extracts them', async ({
   page,
 }) => {

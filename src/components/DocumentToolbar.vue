@@ -36,6 +36,15 @@ async function insert() {
 
 const selected = computed(() => props.doc.selection.size)
 const allSelected = computed(() => selected.value === props.doc.pages.length)
+/**
+ * The selection can be duplicated: one page, or pages next to each other in
+ * the order shown (the copies go right after them).
+ */
+const selectionIsBlock = computed(() => {
+  const positions = props.doc.pages.flatMap((p, index) => (props.doc.selection.has(p.id) ? [index] : []))
+  return positions.length > 0 && positions[positions.length - 1]! - positions[0]! + 1 === positions.length
+})
+
 /** The selection's delete button restores instead when every selected page is already marked. */
 /** Whether any selected page has a rotation to take away. */
 const selectionRotated = computed(() =>
@@ -236,6 +245,14 @@ const summary = computed(() => {
           @click="store.toggleDeleteSelected()"
         >
           {{ selectionAllMarked ? t('app.toolbar.restore') : t('app.toolbar.delete') }}
+        </AppButton>
+        <AppButton
+          icon="copy"
+          :title="selectionIsBlock ? t('app.toolbar.duplicateTitle') : t('app.toolbar.duplicateNotBlock')"
+          :disabled="doc.busy || !selectionIsBlock"
+          @click="store.duplicateSelected()"
+        >
+          {{ t('app.toolbar.duplicate') }}
         </AppButton>
         <AppButton
           icon="file-plus"

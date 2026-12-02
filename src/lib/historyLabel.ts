@@ -134,6 +134,8 @@ export function historyLabel(entry: { label: string; action?: HistoryAction }): 
       return t(`history.${type}`, { name: String(params.name ?? '') })
     case 'flattenForm':
       return t('history.flattenForm', { count }, count)
+    case 'duplicatePages':
+      return t('history.duplicatePages', { count, position: num('position') }, count)
     case 'blankPage':
       return t('history.blankPage', { position: num('position') })
     case 'replaceImage': {

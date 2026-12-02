@@ -23,6 +23,7 @@ export default {
   resetCrop: 'Pagina {page} intera | {count} pagine intere',
   pageLabels: 'Numero di pagina sulla pagina {page} | Numeri di pagina su {count} pagine',
   blankPage: 'Inserisci pagina bianca in posizione {position}',
+  duplicatePages: 'Duplica la pagina {position} | Duplica {count} pagine dalla posizione {position}',
   fillField: 'Compila «{name}»',
   resetField: 'Ripristina «{name}»',
   flattenForm: 'Appiattisci il modulo (1 campo) | Appiattisci il modulo ({count} campi)',
