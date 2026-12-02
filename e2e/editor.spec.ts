@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { inflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
-import { expect, test, type Locator, type Page } from './fixtures'
+import { expect, test, type BrowserContext, type Locator, type Page } from './fixtures'
 
 import {
   bigPdf,
@@ -23,6 +23,18 @@ async function openFiles(page: Page, ...names: string[]) {
 }
 
 const cards = (page: Page) => page.locator('main article')
+
+/** Reading the clipboard back needs a permission only Chromium grants to tests. */
+async function allowClipboard(context: BrowserContext, browserName: string) {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+}
+
+/** What a copy put on the clipboard: read back in Chromium, elsewhere what's selected (what gets copied). */
+function copiedText(page: Page, browserName: string): Promise<string> {
+  return browserName === 'chromium'
+    ? page.evaluate(() => navigator.clipboard.readText())
+    : page.evaluate(() => window.getSelection()?.toString() ?? '')
+}
 
 async function pageIds(page: Page) {
   return cards(page).evaluateAll((els) => els.map((el) => Number(el.getAttribute('data-page-id'))))
@@ -2010,10 +2022,11 @@ test('crop: a box dragged in the viewer, white margins taken away, whole pages b
     steps: 5,
   })
   await page.mouse.up()
-  await expect.poll(async () => (await frame.boundingBox())!.width).toBeCloseTo(before.width / 2, 0)
+  // Within a pixel and a half: at a device pixel ratio of 2 (WebKit's Desktop Safari) the box rounds to half pixels.
+  await expect.poll(async () => Math.abs((await frame.boundingBox())!.width - before.width / 2)).toBeLessThan(1.5)
   // The arrows move the box (and don't turn the page).
   await page.keyboard.press('Shift+ArrowRight')
-  await expect.poll(async () => (await frame.boundingBox())!.x).toBeCloseTo(before.x + 10, 0)
+  await expect.poll(async () => Math.abs((await frame.boundingBox())!.x - (before.x + 10))).toBeLessThan(1.5)
   await expect(viewer.getByText('Pagina 1 di 4')).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(frame).toBeHidden()
@@ -2053,8 +2066,9 @@ test('crop: a box dragged in the viewer, white margins taken away, whole pages b
 test('search: ⌘F finds the text, lights it up on the cards and in the viewer, steps through it; the text copies', async ({
   page,
   context,
+  browserName,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await allowClipboard(context, browserName)
   await page.goto('/')
   const chooserPromise = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Apri file' }).first().click()
@@ -2131,9 +2145,7 @@ test('search: ⌘F finds the text, lights it up on the cards and in the viewer, 
   await page.mouse.move(to.x + to.width - 1, to.y + to.height / 2, { steps: 8 })
   await page.mouse.up()
   await page.keyboard.press('ControlOrMeta+c')
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toContain('Contratto di locazione')
+  await expect.poll(() => copiedText(page, browserName)).toContain('Contratto di locazione')
 
   // ⌘F in the viewer opens the bar there, with what was looked for last.
   await page.keyboard.press('ControlOrMeta+f')

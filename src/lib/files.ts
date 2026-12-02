@@ -33,8 +33,22 @@ export function pickFiles(accept = ACCEPTED_FILES): Promise<File[]> {
     input.type = 'file'
     input.accept = accept
     input.multiple = true
-    input.addEventListener('change', () => resolve(Array.from(input.files ?? [])))
-    input.addEventListener('cancel', () => resolve([]))
+    // In the document, hidden: Firefox doesn't deliver the choice of an
+    // input that isn't part of a page. Taken out once it has answered.
+    input.hidden = true
+    let settled = false
+    const done = (files: File[]) => {
+      if (settled) return
+      settled = true
+      input.remove()
+      resolve(files)
+    }
+    input.addEventListener('change', () => done(Array.from(input.files ?? [])))
+    // Firefox may say "cancel" just before the files chosen arrive (it does
+    // when the dialog is handled for it, as in tests): a cancel counts only
+    // if no choice follows it soon.
+    input.addEventListener('cancel', () => setTimeout(() => done(Array.from(input.files ?? [])), 1000))
+    document.body.append(input)
     input.click()
   })
 }

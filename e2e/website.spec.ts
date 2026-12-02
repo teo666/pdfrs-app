@@ -47,7 +47,8 @@ test.beforeAll(async () => {
 
 test.afterAll(() => {
   server?.kill()
-  rmSync(out, { recursive: true, force: true })
+  // Not built where the tests are skipped (outside Chromium).
+  if (out) rmSync(out, { recursive: true, force: true })
 })
 
 test('the site has its address in the tags, and the files for search engines', async ({ page }) => {

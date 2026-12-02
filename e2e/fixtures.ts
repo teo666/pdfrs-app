@@ -1,6 +1,6 @@
 import { test as base } from '@playwright/test'
 
-export { expect, type Locator, type Page } from '@playwright/test'
+export { expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 /**
  * Playwright's `test`, with the File System Access pickers taken away by

@@ -8,8 +8,7 @@
 # base...) that has one; otherwise main. Run by hand, any branch, tag or
 # commit of pdfrs.
 #
-# Chromium on every run. Firefox and WebKit come later (TODO 17 in pdfrs):
-# they need fixes in the tests first.
+# Chromium, Firefox and WebKit on every run, each in its own job.
 name: e2e
 
 on:
@@ -34,8 +33,13 @@ concurrency:
 
 jobs:
   e2e:
+    name: e2e (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,24 +73,29 @@ jobs:
         with:
           pdfrs-ref: ${{ steps.engine.outputs.ref }}
 
-      - name: Playwright's Chromium
+      - name: Playwright's browser
         working-directory: pdfrs-app
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
       # In CI, playwright.config.ts serves the built app with `pnpm preview`.
       - name: Build
         working-directory: pdfrs-app
         run: pnpm build-only
 
+      - name: Size of the app
+        if: matrix.browser == 'chromium'
+        working-directory: pdfrs-app
+        run: node scripts/check-size.mjs >> "$GITHUB_STEP_SUMMARY"
+
       - name: End-to-end tests
         working-directory: pdfrs-app
-        run: pnpm test:e2e --project=chromium
+        run: pnpm test:e2e --project=${{ matrix.browser }}
 
       - name: Report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             pdfrs-app/playwright-report
             pdfrs-app/test-results
