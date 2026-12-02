@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import IconButton from './IconButton.vue'
 import BookletTool from './BookletTool.vue'
+import CompareTool from './CompareTool.vue'
 import CropTool from './CropTool.vue'
 import ImageTool from './ImageTool.vue'
 import HistoryTool from './HistoryTool.vue'
@@ -56,6 +57,7 @@ const title = computed(() => (store.activeTool ? t(`tools.panel.titles.${store.a
       <SplitTool v-else-if="store.activeTool === 'split'" />
       <NupTool v-else-if="store.activeTool === 'nup'" />
       <BookletTool v-else-if="store.activeTool === 'booklet'" />
+      <CompareTool v-else-if="store.activeTool === 'compare'" />
       <ProtectTool v-else-if="store.activeTool === 'protect'" />
       <PropertiesTool v-else-if="store.activeTool === 'properties'" />
       <ImagesTool v-else-if="store.activeTool === 'images'" />

@@ -77,6 +77,41 @@ export default {
     dragCount: '{n} pagine',
   },
   /** One page's card in the grid. */
+  /** The comparison of two documents (CompareView). */
+  compare: {
+    label: 'Confronto tra due documenti',
+    pairs: 'Pagine a confronto',
+    page: 'Pagina {n}',
+    notInLeft: 'Non c’è nel primo',
+    notInRight: 'Non c’è nel secondo',
+    status: {
+      same: 'Uguale',
+      changed: 'Modificata',
+      added: 'Aggiunta',
+      removed: 'Tolta',
+    },
+    sizeChanged: 'Formato cambiato',
+    finding: 'Cerco le differenze…',
+    faint: 'Differenze troppo lievi da riquadrare',
+    areas: '1 zona cambiata | {n} zone cambiate',
+    previous: 'Precedente',
+    previousTitle: 'Differenza precedente (P)',
+    next: 'Successiva',
+    nextTitle: 'Differenza successiva (N)',
+    close: 'Chiudi il confronto',
+    closeTitle: 'Chiudi il confronto (Esc)',
+    identical: 'Nessuna differenza visibile: le pagine sono uguali.',
+    differences: '1 differenza | {n} differenze',
+    counts: {
+      changed: '1 modificata | {n} modificate',
+      added: '1 aggiunta | {n} aggiunte',
+      removed: '1 tolta | {n} tolte',
+      same: '1 uguale | {n} uguali',
+    },
+    pending:
+      'Modifiche non applicate lasciate fuori: si confrontano i documenti come sono stati aperti o applicati l’ultima volta.',
+    lining: 'Allineo le pagine…',
+  },
   card: {
     page: 'Pagina {n}',
     pageMoved: 'Pagina {n} (era {was})',

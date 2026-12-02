@@ -2164,3 +2164,70 @@ test('redact: areas marked from the search and drawn on a page, confirmed, the t
   await expect(bar.getByText('2 risultati')).toBeVisible()
   await expect(result).toBeHidden()
 })
+
+test('compare: two versions side by side, the changed page boxed, the removed one told, n/p and Esc', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await page.goto('/')
+  const labelled = await labelledPdf()
+  const chooserPromise = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Apri file' }).first().click()
+  await (await chooserPromise).setFiles([
+    { name: 'versione-1.pdf', mimeType: 'application/pdf', buffer: labelled },
+    { name: 'versione-2.pdf', mimeType: 'application/pdf', buffer: labelled },
+  ])
+  const list = page.locator('aside li')
+  await expect(list).toHaveCount(2)
+  await expectAllThumbnails(page, 10)
+
+  // The second version: a solid watermark on page 2, page 9 taken out, applied.
+  await list.filter({ hasText: 'versione-2.pdf' }).locator('button[aria-current]').click()
+  await expect(page.getByRole('heading', { name: 'versione-2.pdf' })).toBeVisible()
+  await expectAllThumbnails(page, 10)
+  await cards(page).nth(1).getByRole('checkbox').click()
+  const tools = page.getByRole('navigation', { name: 'Strumenti' })
+  await tools.getByRole('button', { name: 'Filigrana' }).click()
+  const watermark = page.getByRole('complementary', { name: 'Filigrana' })
+  await watermark.locator('input[type="range"][min="5"]').fill('100')
+  await watermark.getByRole('button', { name: 'Applica filigrana' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Filigrana aggiunta a 1 pagina' })).toBeVisible()
+  await cards(page).nth(8).hover()
+  await cards(page).nth(8).getByRole('button', { name: 'Elimina pagina' }).click()
+  await page.getByRole('button', { name: 'Applica modifiche' }).click()
+  await expectAllThumbnails(page, 9)
+
+  // Compared from the first one.
+  await list.filter({ hasText: 'versione-1.pdf' }).locator('button[aria-current]').click()
+  await expect(page.getByRole('heading', { name: 'versione-1.pdf' })).toBeVisible()
+  await tools.getByRole('button', { name: 'Confronta' }).click()
+  const panel = page.getByRole('complementary', { name: 'Confronta due documenti' })
+  await expect(panel.getByRole('radio', { name: 'versione-2.pdf' })).toBeChecked()
+  await panel.getByRole('button', { name: 'Confronta', exact: true }).click()
+
+  const view = page.getByRole('region', { name: 'Confronto tra due documenti' })
+  await expect(view.locator('[data-compare-summary]')).toContainText('2 differenze', {
+    timeout: 20_000,
+  })
+  const rows = view.locator('[data-compare-row]')
+  await expect(rows).toHaveCount(10)
+  await expect(rows.nth(1)).toHaveAttribute('data-status', 'changed')
+  await expect(rows.nth(8)).toHaveAttribute('data-status', 'removed')
+  await expect(rows.nth(8)).toContainText('Non c’è nel secondo')
+  await expect(rows.nth(9)).toHaveAttribute('data-status', 'same')
+  await expect(rows.nth(0)).toHaveAttribute('data-status', 'same')
+  // The changed areas are boxed, on both sides, and nowhere else.
+  await expect(rows.nth(1).locator('[data-compare-box]').first()).toBeVisible({ timeout: 15_000 })
+  await expect(rows.nth(0).locator('[data-compare-box]')).toHaveCount(0)
+
+  // n and p go through the differences, Esc closes the view.
+  await page.keyboard.press('n')
+  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('n')
+  await expect(rows.nth(8)).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('p')
+  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('Escape')
+  await expect(view).toBeHidden()
+  await expectAllThumbnails(page, 10)
+})

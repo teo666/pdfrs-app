@@ -20,6 +20,7 @@ const tools: { id: ToolId; icon: IconName }[] = [
   { id: 'split', icon: 'scissors' },
   { id: 'nup', icon: 'layout-grid' },
   { id: 'booklet', icon: 'book' },
+  { id: 'compare', icon: 'compare' },
   { id: 'outline', icon: 'list-tree' },
   { id: 'images', icon: 'images' },
   { id: 'protect', icon: 'lock' },

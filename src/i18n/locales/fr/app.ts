@@ -83,6 +83,41 @@ export default {
     dragCount: '{n} pages',
   },
   /** One page's card in the grid. */
+  /** The comparison of two documents (CompareView). */
+  compare: {
+    label: 'Comparaison de deux documents',
+    pairs: 'Pages comparées',
+    page: 'Page {n}',
+    notInLeft: 'Absente du premier',
+    notInRight: 'Absente du second',
+    status: {
+      same: 'Identique',
+      changed: 'Modifiée',
+      added: 'Ajoutée',
+      removed: 'Retirée',
+    },
+    sizeChanged: 'Format changé',
+    finding: 'Recherche des différences…',
+    faint: 'Différences trop légères pour être encadrées',
+    areas: '1 zone modifiée | {n} zones modifiées',
+    previous: 'Précédente',
+    previousTitle: 'Différence précédente (P)',
+    next: 'Suivante',
+    nextTitle: 'Différence suivante (N)',
+    close: 'Fermer la comparaison',
+    closeTitle: 'Fermer la comparaison (Échap)',
+    identical: 'Aucune différence visible : les pages sont identiques.',
+    differences: '1 différence | {n} différences',
+    counts: {
+      changed: '1 modifiée | {n} modifiées',
+      added: '1 ajoutée | {n} ajoutées',
+      removed: '1 retirée | {n} retirées',
+      same: '1 identique | {n} identiques',
+    },
+    pending:
+      'Modifications non appliquées laissées de côté : les documents sont comparés tels qu’ils ont été ouverts ou appliqués la dernière fois.',
+    lining: 'Alignement des pages…',
+  },
   card: {
     page: 'Page {n}',
     pageMoved: 'Page {n} (auparavant {was})',

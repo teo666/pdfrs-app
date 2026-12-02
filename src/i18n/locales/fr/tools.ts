@@ -46,6 +46,10 @@ export default {
       hint: 'Plusieurs pages par feuille, pour imprimer avec moins de papier',
     },
     booklet: { label: 'Livret', hint: 'Livret à imprimer en recto verso et à plier en deux' },
+    compare: {
+      label: 'Comparer',
+      hint: 'Comparer deux documents ouverts : pages côte à côte, différences mises en évidence',
+    },
     outline: {
       label: 'Signets',
       hint: 'Table des matières du document : les signets, pour aller aux pages',
@@ -77,6 +81,7 @@ export default {
       split: 'Diviser le document',
       nup: 'Plusieurs pages par feuille',
       booklet: 'Livret',
+      compare: 'Comparer deux documents',
       protect: 'Protéger par mot de passe',
       properties: 'Propriétés du document',
       images: 'Images du document',
@@ -394,6 +399,18 @@ export default {
     submit: 'Créer le livret',
   },
 
+  compare: {
+    intro:
+      'Compare le document actif avec un autre document ouvert : les pages côte à côte et alignées, les zones modifiées mises en évidence et, pour chaque page, si elle est identique, modifiée, ajoutée ou retirée.',
+    noDocument: 'Ouvrez un document pour le comparer à un autre.',
+    noOther: 'Ouvrez un second document (par exemple une autre version du même) pour les comparer.',
+    with: 'Comparer « {name} » avec',
+    pending:
+      'Des modifications ne sont pas encore appliquées : la comparaison les laisse de côté et regarde les documents tels qu’ils ont été ouverts ou appliqués la dernière fois.',
+    start: 'Comparer',
+    keys: 'N et P passent à la différence suivante et à la précédente, Échap ferme la comparaison.',
+    stop: 'Fermer la comparaison',
+  },
   protect: {
     intro:
       'Crée une copie du document qui ne s’ouvre qu’avec le mot de passe (chiffrement AES-256). La copie apparaît dans la liste avec un cadenas ; l’original reste tel quel, modifiable.',

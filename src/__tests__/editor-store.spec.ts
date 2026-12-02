@@ -14,6 +14,8 @@ const mergeOptions: unknown[] = []
 const searches: { query: string; options: Record<string, unknown> }[] = []
 /** What every cropToContent was asked: the pages and the options. */
 const contentCrops: { pages: number[]; options: unknown }[] = []
+/** Every comparison: the two documents' page counts. */
+const comparisons: [number, number][] = []
 
 vi.mock('pdfrs-editor', () => {
   // The permissions of an encrypted file with no restrictions.
@@ -704,7 +706,30 @@ vi.mock('pdfrs-editor', () => {
 
   class WrongPasswordError extends Error {}
 
-  return { PdfEditor, WrongPasswordError, layoutText }
+  /** Page by page: page 2 differs, the longer document's extra pages are added or removed. */
+  const compareDocuments = async (
+    a: FakeDocument,
+    b: FakeDocument,
+    options: { onProgress?: (done: number, total: number) => void } = {},
+  ) => {
+    const [n, m] = [a.getBytes()[10] ?? a.pageList.length, b.getBytes()[10] ?? b.pageList.length]
+    comparisons.push([n, m])
+    options.onProgress?.(n + m, n + m)
+    return Array.from({ length: Math.max(n, m) }, (_, i) =>
+      i >= n
+        ? { right: i + 1, status: 'added', distance: 1 }
+        : i >= m
+          ? { left: i + 1, status: 'removed', distance: 1 }
+          : { left: i + 1, right: i + 1, status: i === 1 ? 'changed' : 'same', distance: i === 1 ? 0.1 : 0 },
+    )
+  }
+  const diffPages = async () => ({
+    boxes: [{ x: 0.1, y: 0.2, width: 0.3, height: 0.1 }],
+    changedRatio: 0.03,
+    sizeChanged: false,
+  })
+
+  return { PdfEditor, WrongPasswordError, layoutText, compareDocuments, diffPages }
 })
 
 vi.mock('pdfrs-editor/operations', () => ({
@@ -2097,5 +2122,65 @@ describe('redaction', () => {
     store.startRedacting()
     expect(store.redacting).toBe(true)
     expect(store.viewerPageId).toBe(3)
+  })
+})
+
+describe('comparing', () => {
+  it('lines two documents up, finds where a changed pair differs on demand, steps through the differences', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 3), pdfFile('b.pdf', 4)])
+    const [a, b] = store.documents
+    expect(store.activeId).toBe(a!.id)
+
+    await store.startCompare(b!.id)
+    expect(store.compare).toMatchObject({ left: a!.id, right: b!.id, pending: false, current: -1 })
+    expect(store.compare?.progress).toBeNull()
+    expect(store.compare?.pairs?.map((pair) => pair.status)).toEqual([
+      'same',
+      'changed',
+      'same',
+      'added',
+    ])
+
+    // Only a changed pair has areas to find, once.
+    await store.loadCompareDiff(0)
+    expect(store.compare?.diffs[0]).toBeUndefined()
+    await store.loadCompareDiff(1)
+    expect(store.compare?.diffs[1]).toMatchObject({ boxes: [{ x: 0.1, y: 0.2 }], sizeChanged: false })
+
+    // n / p: the pairs that aren't the same, round the end.
+    store.stepCompare(1)
+    expect(store.compare?.current).toBe(1)
+    store.stepCompare(1)
+    expect(store.compare?.current).toBe(3)
+    store.stepCompare(1)
+    expect(store.compare?.current).toBe(1)
+    store.stepCompare(-1)
+    expect(store.compare?.current).toBe(3)
+
+    // Another document picked: the comparison ends.
+    store.select(b!.id)
+    await nextTick()
+    expect(store.compare).toBeNull()
+  })
+
+  it('says pending edits are left out, compares again when one changes, ends when one closes', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 3), pdfFile('b.pdf', 3)])
+    const [a, b] = store.documents
+    store.rotate(1, 90)
+    comparisons.length = 0
+    await store.startCompare(b!.id)
+    expect(store.compare?.pending).toBe(true)
+    expect(comparisons).toHaveLength(1)
+
+    await store.addWatermark({ text: 'BOZZA' } as never)
+    await vi.waitFor(() => expect(comparisons).toHaveLength(2))
+    await vi.waitFor(() => expect(store.compare?.pairs).toHaveLength(3))
+
+    store.close(b!.id)
+    await nextTick()
+    expect(store.compare).toBeNull()
+    expect(store.activeId).toBe(a!.id)
   })
 })

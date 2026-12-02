@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import type {
   AssetId,
+  ComparedPair,
   DocumentId,
   HistoryEntry,
   ImageAsset,
@@ -9,6 +10,7 @@ import type {
   PageAnnotation,
   PageBoxes,
   PageId,
+  PageDiff,
   PageInfo,
   PdfDocument,
   PdfEditor,
@@ -52,6 +54,7 @@ export type ToolId =
   | 'pageNumbers'
   | 'crop'
   | 'redact'
+  | 'compare'
 
 /** What an imposition tool makes: several pages per sheet, or a folded booklet. */
 export type Imposition =
@@ -258,6 +261,26 @@ export interface RedactionResult {
   report: RedactReport
   /** Each text looked for again after redacting, and how many matches are left. */
   checks: { query: string; remaining: number }[]
+}
+
+/**
+ * Two documents compared (their baselines, pending edits aside): their
+ * pages lined up, and where each pair differs.
+ */
+export interface CompareState {
+  /** The first document (the active one when it started) and the second. */
+  left: DocumentId
+  right: DocumentId
+  /** The pages lined up; null while their thumbnails are drawn. */
+  pairs: ComparedPair[] | null
+  /** While lining up: the pages drawn so far, of both documents. */
+  progress: { done: number; total: number } | null
+  /** The difference shown (an index into `pairs`), -1 before one is picked. */
+  current: number
+  /** Where each changed pair differs, by its index: worked out when it scrolls into view. */
+  diffs: Record<number, PageDiff | 'loading' | 'failed'>
+  /** One of the two had edits not applied: they're left out of the comparison. */
+  pending: boolean
 }
 
 /** How a click extends the selection: only this page, toggle it, or everything from the last clicked page to it. */

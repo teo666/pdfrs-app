@@ -33,6 +33,10 @@ export default {
     split: { label: 'Dividi', hint: 'Dividi il documento in più parti' },
     nup: { label: 'N per foglio', hint: 'Più pagine su ogni foglio, per stampare con meno carta' },
     booklet: { label: 'Libretto', hint: 'Libretto da stampare fronte e retro e piegare a metà' },
+    compare: {
+      label: 'Confronta',
+      hint: 'Confronta due documenti aperti: pagine affiancate e differenze evidenziate',
+    },
     outline: {
       label: 'Indice',
       hint: 'Indice del documento: i segnalibri, per andare alle pagine',
@@ -58,6 +62,7 @@ export default {
       split: 'Dividi documento',
       nup: 'Più pagine per foglio',
       booklet: 'Libretto',
+      compare: 'Confronta due documenti',
       protect: 'Proteggi con password',
       properties: 'Proprietà del documento',
       images: 'Immagini del documento',
@@ -362,6 +367,18 @@ export default {
     submit: 'Crea libretto',
   },
 
+  compare: {
+    intro:
+      'Mette a confronto il documento attivo con un altro aperto: le pagine affiancate e allineate, le zone cambiate evidenziate, e per ogni pagina se è uguale, modificata, aggiunta o tolta.',
+    noDocument: 'Apri un documento per confrontarlo con un altro.',
+    noOther: 'Apri un secondo documento (anche un’altra versione dello stesso) per confrontarli.',
+    with: 'Confronta «{name}» con',
+    pending:
+      'Ci sono modifiche non ancora applicate: il confronto le lascia fuori e guarda i documenti come sono stati aperti o applicati l’ultima volta.',
+    start: 'Confronta',
+    keys: 'N e P passano alla differenza successiva e alla precedente, Esc chiude il confronto.',
+    stop: 'Chiudi il confronto',
+  },
   protect: {
     intro:
       'Crea una copia del documento che si apre solo con la password (cifratura AES-256). La copia compare nell’elenco con un lucchetto; l’originale resta com’è, modificabile.',

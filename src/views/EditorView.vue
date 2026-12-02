@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import CompareView from '@/components/CompareView.vue'
 import DocumentList from '@/components/DocumentList.vue'
 import DocumentToolbar from '@/components/DocumentToolbar.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -153,6 +154,11 @@ onUnmounted(() => {
 
     <main class="@container min-w-0 overflow-y-auto [grid-area:workspace]">
       <LockedDocument v-if="store.active?.locked" :doc="store.active" />
+      <!-- Two documents side by side, in place of the grid, while comparing. -->
+      <CompareView
+        v-else-if="store.compare && store.active?.id === store.compare.left"
+        :compare="store.compare"
+      />
       <template v-else-if="store.active">
         <DocumentToolbar :doc="store.active" />
         <PageGrid :key="store.active.id" :doc="store.active" />

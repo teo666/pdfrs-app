@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed } from 'vue'
 
 import { createAnnotations } from './annotations'
+import { createCompare } from './compare'
 import { createCore } from './core'
 import { createDerived } from './derived'
 import { createDocumentData } from './documentData'
@@ -152,6 +153,7 @@ export const useEditorStore = defineStore('editor', () => {
     startRedacting,
     applyRedactions,
   } = createRedaction(ctx)
+  const { compare, startCompare, stopCompare, loadCompareDiff, stepCompare } = createCompare(ctx)
 
   // Bound now that every function exists: sync() calls these in other areas.
   Object.assign(ctx.api, {
@@ -281,6 +283,11 @@ export const useEditorStore = defineStore('editor', () => {
     markMatches,
     startRedacting,
     applyRedactions,
+    compare,
+    startCompare,
+    stopCompare,
+    loadCompareDiff,
+    stepCompare,
     requestPreview,
     renderProgress,
     viewerPageId,
