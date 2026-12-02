@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AnnotationId, PageId } from 'pdfrs-editor'
 
@@ -10,6 +10,8 @@ import SignaturePanel from './SignaturePanel.vue'
 import TextEditor from './TextEditor.vue'
 import { layoutText, type TextContent } from 'pdfrs-editor'
 import { formatBytes, pagesLabel } from '@/lib/format'
+import { usePageRender } from '@/composables/usePageRender'
+import { usePendingPlacement } from '@/composables/usePendingPlacement'
 import {
   PHOTO_MARGINS_MM,
   useEditorStore,
@@ -26,13 +28,6 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 
-/** Breathing room around the page, matching the `p-10` of the stage. */
-const STAGE_PADDING = 40
-/** Highest render scale asked of the wasm renderer (a 4x A4 is ~2400 x 3400 px). */
-const MAX_RENDER_SCALE = 4
-
-const dpr = window.devicePixelRatio || 1
-
 const index = computed(() => props.doc.pages.findIndex((p) => p.id === props.pageId))
 const page = computed(() => props.doc.pages[index.value])
 const total = computed(() => props.doc.pages.length)
@@ -47,27 +42,6 @@ const pageAnnotations = computed(() => props.doc.annotations[props.pageId] ?? []
 const selected = computed(() =>
   pageAnnotations.value.find((a) => a.id === selectedAnnotation.value),
 )
-
-/** Default width of a newly placed signature or image, as a fraction of the page. */
-const PLACE_WIDTH = { signature: 0.3, image: 0.4 }
-/** ...but no taller than this fraction of the page (a tall photo, a portrait logo). */
-const PLACE_MAX_HEIGHT = 0.5
-
-/** Puts a library item in the middle of the page, selected so it can be dragged right away. */
-function placeSignature(signatureId: number) {
-  const signature = store.library.find((s) => s.id === signatureId)
-  if (!signature || !shown.value) return
-  const pageAspect = shown.value.width / shown.value.height
-  const heightPerWidth = signature.aspect * pageAspect
-  const width = Math.min(PLACE_WIDTH[signature.kind], PLACE_MAX_HEIGHT / heightPerWidth)
-  const height = width * heightPerWidth
-  const id = store.placeSignature(props.pageId, signatureId, {
-    x: (1 - width) / 2,
-    y: Math.max(0, (1 - height) / 2),
-    width,
-  })
-  selectedAnnotation.value = id
-}
 
 function removeSelectedAnnotation() {
   if (selectedAnnotation.value === null) return
@@ -179,205 +153,15 @@ function removeSelectedImage() {
   if (placement.value && !placement.value.removed) store.removeImages([placement.value.id])
 }
 
-interface Shown {
-  /** The thumbnail standing in (placeholder), as an image URL. */
-  url: string | null
-  /**
-   * The full render, drawn into the canvas: raw pixels, with no PNG to
-   * decode. It belongs to the model's cache, which may close it later - by
-   * then the canvas holds its own copy.
-   */
-  bitmap: ImageBitmap | null
-  /** The bitmap's size in pixels, read while it was open. */
-  pixelWidth: number
-  pixelHeight: number
-  /** The page's size in PDF points, before the pending rotation. */
-  width: number
-  height: number
-  /** The scale the image was rendered at (pixels per point). */
-  scale: number
-  /** A blown-up thumbnail standing in while the real render is on its way. */
-  placeholder: boolean
-}
-const shown = ref<Shown | null>(null)
-const error = ref<string | null>(null)
+// --- The page on show, and what a tool asked to place on it -------------
 
-// --- Zoom ---------------------------------------------------------------
-// 100% is one PDF point per CSS pixel, as in desktop PDF viewers. "Fit"
-// scales the page, as rotated, to the space the stage has.
-
-const stage = ref({ width: 0, height: 0 })
-let resizeObserver: ResizeObserver | null = null
-
-/** The rotated page's size in points: what has to fit. */
-const box = computed(() => {
-  if (!shown.value) return null
-  const { width, height } = shown.value
-  return sideways.value ? { width: height, height: width } : { width, height }
+const { shown, error, box, zoom, setZoom } = usePageRender(props, {
+  index,
+  sideways,
+  scroller,
+  canvas,
 })
-
-const zoom = computed(() => {
-  if (store.viewerZoom === 'actual' || !box.value) return 1
-  const fit = Math.min(stage.value.width / box.value.width, stage.value.height / box.value.height)
-  return fit > 0 ? fit : 1
-})
-
-/**
- * Pixels per point the image needs to look sharp at the current zoom on
- * this screen. Rounded up to half steps so small resizes reuse the model's
- * render cache instead of asking for a new scale each time.
- */
-const neededScale = computed(() => Math.min(MAX_RENDER_SCALE, Math.ceil(dpr * zoom.value * 2) / 2))
-
-function setZoom(mode: ViewerZoom) {
-  store.viewerZoom = mode
-}
-
-// --- Loading ------------------------------------------------------------
-
-let request = 0
-
-async function decodedSize(url: string, scale: number) {
-  const img = new Image()
-  img.src = url
-  await img.decode()
-  return { width: img.naturalWidth / scale, height: img.naturalHeight / scale }
-}
-
-async function render(id: PageId, scale: number, isCurrent: () => boolean) {
-  const image = await store.renderPageImage(id, scale)
-  if (!isCurrent()) return
-  shown.value = {
-    url: null,
-    // Not made reactive: a proxy of it can't be drawn.
-    bitmap: markRaw(image.bitmap),
-    pixelWidth: image.width,
-    pixelHeight: image.height,
-    width: image.width / scale,
-    height: image.height / scale,
-    scale,
-    placeholder: false,
-  }
-}
-
-// The full render goes into the canvas once Vue has sized it (setting its
-// width or height clears it).
-watch(
-  [shown, canvas],
-  ([value, element]) => {
-    // A bitmap the model's cache has closed since (width 0) can't be drawn:
-    // the canvas keeps what it had.
-    if (!element || !value?.bitmap || value.bitmap.width === 0) return
-    element.getContext('2d')?.drawImage(value.bitmap, 0, 0)
-  },
-  { flush: 'post' },
-)
-
-async function show(id: PageId) {
-  const token = ++request
-  const isCurrent = () => token === request
-  // Pages of a document are usually all the same size, so the scale needed
-  // for the previous one is the best guess for this one too.
-  const scale = shown.value?.placeholder === false ? neededScale.value : dpr
-  shown.value = null
-  error.value = null
-
-  // The thumbnail, if the card already has one, gives the page's size at
-  // once and something to look at while the full render runs.
-  const thumbnail = props.doc.previews[id]
-  if (thumbnail) {
-    const thumbnailScale = store.previewScale
-    decodedSize(thumbnail, thumbnailScale)
-      .then((size) => {
-        if (isCurrent() && !shown.value) {
-          shown.value = {
-            url: thumbnail,
-            bitmap: null,
-            pixelWidth: 0,
-            pixelHeight: 0,
-            ...size,
-            scale: thumbnailScale,
-            placeholder: true,
-          }
-        }
-      })
-      .catch(() => {})
-  }
-
-  try {
-    await render(id, scale, isCurrent)
-  } catch (err) {
-    if (isCurrent()) error.value = err instanceof Error ? err.message : String(err)
-    return
-  }
-
-  // Warm the cache for the neighbours, so the arrow keys feel instant.
-  for (const delta of [1, -1]) {
-    const neighbour = props.doc.pages[index.value + delta]
-    if (neighbour && isCurrent()) void store.renderPageImage(neighbour.id, scale).catch(() => {})
-  }
-}
-
-// The document changed under the page on show (an image moved here, an
-// undo...): drawn again, the old picture kept until the new one is ready.
-watch(
-  () => props.doc.baselineVersion,
-  () => {
-    const token = ++request
-    render(props.pageId, shown.value?.placeholder === false ? neededScale.value : dpr, () => token === request).catch(
-      (err) => {
-        if (token === request) error.value = err instanceof Error ? err.message : String(err)
-      },
-    )
-  },
-)
-
-watch(
-  () => props.pageId,
-  async (id) => {
-    await show(id)
-    await nextTick()
-    scroller.value?.scrollTo({ top: 0, left: 0 })
-  },
-  { immediate: true },
-)
-
-// Zooming in past what the current render can show sharply (fit on a big
-// window, or a page that turned out bigger than guessed): render again,
-// sharper. Never downgrades - a sharper image only costs memory.
-watch(neededScale, (scale) => {
-  const current = shown.value
-  if (!current || current.placeholder || scale <= current.scale) return
-  const token = request
-  render(props.pageId, scale, () => token === request).catch(() => {})
-})
-
-// A signature, image or text chosen in a tool waits for the page to show
-// (its size is needed to centre it), then is placed and selected.
-watch(
-  shown,
-  (value) => {
-    if (!value || store.pendingPlacement === null) return
-    const placement = store.takePendingPlacement()
-    if (placement?.kind === 'library') placeSignature(placement.id)
-    else if (placement?.kind === 'text') placeText(placement.content, placement.sizePt)
-  },
-  { immediate: true },
-)
-
-/** Puts text in the middle of the page at `sizePt` points, selected. */
-function placeText(content: TextContent, sizePt: number) {
-  if (!shown.value) return
-  const layout = layoutText(content.text, content)
-  // shown.width/height are the page's size in points: 1 em = sizePt points.
-  const width = Math.min(0.9, (layout.width * sizePt) / shown.value.width)
-  const height = (width * shown.value.width * (layout.height / layout.width)) / shown.value.height
-  selectedAnnotation.value = store.placeText(props.pageId, content, {
-    x: (1 - width) / 2,
-    y: Math.max(0, (1 - height) / 2),
-    width,
-  })
-}
+const { placeSignature } = usePendingPlacement(props, shown, selectedAnnotation)
 
 // --- Editing a text already placed ----------------------------------------
 
@@ -469,21 +253,11 @@ function onCancel(event: Event) {
 
 onMounted(() => {
   dialog.value?.showModal()
-  const el = scroller.value
-  if (!el) return
-  resizeObserver = new ResizeObserver(() => {
-    stage.value = {
-      width: el.clientWidth - 2 * STAGE_PADDING,
-      height: el.clientHeight - 2 * STAGE_PADDING,
-    }
-  })
-  resizeObserver.observe(el)
 })
 
 // Closed while still in the document, so the browser hands focus back to
 // the card that opened it.
 onBeforeUnmount(() => {
-  resizeObserver?.disconnect()
   dialog.value?.close()
 })
 
