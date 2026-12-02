@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, markRaw, ref, shallowRef } from 'vue'
 import {
-  PdfEditor,
   WrongPasswordError,
   layoutText,
   type AnnotationId,
@@ -21,20 +20,20 @@ import {
 import { booklet_pdf, is_password_protected, nup_pdf } from 'pdfrs-editor/operations'
 
 import { i18n, t } from '@/i18n'
-import { describeError } from '@/lib/errors'
-import { detectKind, downloadBytes, pdfFileName, readFile } from '@/lib/files'
+import { detectKind, downloadBytes, readFile } from '@/lib/files'
 import { formatBytes } from '@/lib/format'
 import { replacementBytes } from '@/lib/images'
 
-import { createPreferences, perSheet, POINTS_PER_MM } from './preferences'
+import { createCore } from './core'
+import { createPreferences, perSheet, POINTS_PER_MM, type ImagePage } from './preferences'
+import { createPreviews } from './previews'
 import type {
   AnnotationBox,
   AnnotationView,
   DocumentInternals,
   DocumentState,
-  ImagePage,
+  EditorApi,
   Imposition,
-  Notice,
   PendingPlacement,
   PhotoPage,
   PlacementView,
@@ -45,31 +44,36 @@ import type {
 } from './types'
 
 export * from './types'
-export { PHOTO_MARGINS_MM, THUMB_SIZE, perSheet, previewScaleFor } from './preferences'
-
-/** Visible pages further apart than this get separate render batches instead of one range covering everything in between. */
-const MAX_BATCH_GAP = 4
-
-/** How long an informational notice stays up. */
-const NOTICE_MS = 6000
+export { PHOTO_MARGINS_MM, THUMB_SIZE, perSheet, previewScaleFor, type ImagePage } from './preferences'
 
 export const useEditorStore = defineStore('editor', () => {
-  const editor = new PdfEditor()
-  const internals = new Map<DocumentId, DocumentInternals>()
-  // The same cached PNG buffer comes back from the model every time its page
-  // is asked for again (e.g. after undoing a commit), so it maps to one URL.
-  const urlByPng = new WeakMap<Uint8Array, string>()
-  // And back: a revoked URL must not be handed out again for its PNG.
-  const pngByUrl = new Map<string, Uint8Array>()
-
-  const documents = ref<DocumentState[]>([])
-  const activeId = ref<DocumentId | null>(null)
-  const loading = ref(0)
-  const error = ref<string | null>(null)
-  const notice = ref<Notice | null>(null)
-  let noticeTimer: ReturnType<typeof setTimeout> | undefined
-
-  const active = computed(() => documents.value.find((d) => d.id === activeId.value) ?? null)
+  const prefs = createPreferences()
+  const { imagePage, imageMargin, imagePageOptions, thumbSize, previewScale } = prefs
+  const { ctx, dismissNotice, openFiles, rename, close, commit, download, dismissError } = createCore(prefs)
+  const {
+    editor,
+    internals,
+    documents,
+    activeId,
+    active,
+    loading,
+    error,
+    notice,
+    draggingPages,
+    mergePicks,
+    activeTool,
+    viewerPageId,
+    stateOf,
+    report,
+    notify,
+    sync,
+    register,
+    select,
+    edit,
+    runBusy,
+  } = ctx
+  const previews = createPreviews(ctx)
+  const { requestPreview, renderProgress } = previews
 
   /** The session's signatures and images. Not persisted anywhere: they're personal data. */
   const library = shallowRef<Signature[]>([])
@@ -77,112 +81,14 @@ export const useEditorStore = defineStore('editor', () => {
   const images = computed(() => library.value.filter((item) => item.kind === 'image'))
   let nextSignatureId = 1
 
-  /** Pages are being dragged out of the grid (the sidebar shows where they can go). */
-  const draggingPages = ref(false)
-
-  /** Documents picked for a merge, in the order they were picked: that's the merge order. */
-  const mergePicks = ref<DocumentId[]>([])
-
-  const { imagePage, imageMargin, imagePageOptions, thumbSize, previewScale } = createPreferences()
-  // A new scale: the thumbnails on show are thrown away, and the cards on
-  // screen ask again (renders at the old scale stay cached in the model).
-  watch(previewScale, () => {
-    for (const state of documents.value) {
-      const inner = internals.get(state.id)
-      if (inner) dropPreviews(state, inner)
-    }
-  })
-
-  /** The tool open in the right-hand panel, if any. */
-  const activeTool = ref<ToolId | null>(null)
-
   /**
    * A signature waiting to be placed: set by the Firma tool, which opens
    * the viewer on the page; the viewer places it as soon as the page shows.
    */
   const pendingPlacement = ref<PendingPlacement | null>(null)
 
-  /** The page open in the full-size viewer, always one of the active document's. */
-  const viewerPageId = ref<PageId | null>(null)
   /** "actual" is 100% (one PDF point per CSS pixel); "fit" scales the page to the window. Kept across openings. */
   const viewerZoom = ref<ViewerZoom>('actual')
-
-  /** One object URL per PNG buffer, remembered so the document can revoke it when closed. */
-  function urlFor(inner: DocumentInternals, png: Uint8Array): string {
-    let url = urlByPng.get(png)
-    if (!url) {
-      url = URL.createObjectURL(new Blob([png as Uint8Array<ArrayBuffer>], { type: 'image/png' }))
-      urlByPng.set(png, url)
-      pngByUrl.set(url, png)
-    }
-    inner.urls.add(url)
-    return url
-  }
-
-  function stateOf(id: DocumentId): DocumentState | undefined {
-    return documents.value.find((d) => d.id === id)
-  }
-
-  function report(err: unknown) {
-    error.value = describeError(err)
-  }
-
-  function notify(message: string, action?: Notice['action']) {
-    notice.value = { message, action }
-    clearTimeout(noticeTimer)
-    noticeTimer = setTimeout(() => (notice.value = null), NOTICE_MS)
-  }
-
-  function dismissNotice() {
-    clearTimeout(noticeTimer)
-    notice.value = null
-  }
-
-  function sync(id: DocumentId) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner) return
-    const { doc } = inner
-    // Pages that didn't change keep their previous object: the cards compare
-    // props by identity, so a single move or rotation re-renders only the
-    // cards it actually affects, not all of them.
-    const previous = new Map(toRaw(state.pages).map((page) => [page.id, page]))
-    state.pages = doc.pages().map((page) => {
-      const old = previous.get(page.id)
-      return old &&
-        old.pendingRotation === page.pendingRotation &&
-        old.markedForDeletion === page.markedForDeletion &&
-        old.originalNumber === page.originalNumber
-        ? old
-        : page
-    })
-    state.canUndo = doc.canUndo()
-    state.canRedo = doc.canRedo()
-    state.history = doc.history()
-    state.hasPendingChanges = doc.hasPendingChanges()
-    syncAnnotations(state, inner)
-    syncPhotoPages(state, inner)
-    if (doc.getBytes() !== inner.baseline) {
-      inner.baseline = doc.getBytes()
-      state.baselineVersion++
-      dropPreviews(state, inner)
-      // Page ids are renumbered by a commit: the old selection means nothing.
-      state.selection.clear()
-      inner.anchor = null
-      // An image key names an object of this baseline: another one, another image.
-      inner.thumbnails.clear()
-    }
-    // Pages added, removed or moved in: counted again once, and the
-    // background pass starts over (new pages have no thumbnail yet).
-    state.previewCount = state.pages.reduce((sum, page) => sum + (state.previews[page.id] ? 1 : 0), 0)
-    inner.backgroundCursor = 0
-    scheduleBackground()
-    // An undo, a redo or a commit may change them too.
-    if (state.metadata !== null) void refreshMetadata(state.id)
-    if (state.images !== null) void refreshImages(state.id)
-    if (state.outline !== null) void refreshOutline(state.id)
-    if (state.permissions !== undefined) void refreshPermissions(state.id)
-  }
 
   // --- Outline ------------------------------------------------------------------
 
@@ -452,24 +358,6 @@ export const useEditorStore = defineStore('editor', () => {
     await refreshMetadata(id)
   }
 
-  /**
-   * Throws away the thumbnails on show (new baseline, or new scale). The
-   * cards on screen notice their picture is gone and ask again - except
-   * those whose picture was still on its way: theirs was missing before and
-   * after, so they'd never ask. Those are asked for here.
-   */
-  function dropPreviews(state: DocumentState, inner: DocumentInternals) {
-    const waiting = [...inner.requested, ...inner.inFlight]
-    inner.requested.clear()
-    inner.inFlight.clear()
-    inner.failed.clear()
-    state.previews = {}
-    state.previewCount = 0
-    inner.backgroundCursor = 0
-    for (const page of waiting) requestPreview(state.id, page)
-    scheduleBackground()
-  }
-
   function syncAnnotations(state: DocumentState, inner: DocumentInternals) {
     const byPage = new Map<PageId, AnnotationView[]>()
     for (const annotation of inner.doc.annotations()) {
@@ -498,127 +386,6 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
-  /** Starts tracking a document the editor just created. */
-  function register(id: DocumentId, name: string) {
-    const doc = editor.getDocument(id)
-    internals.set(id, {
-      doc,
-      baseline: doc.getBytes(),
-      urls: new Set(),
-      requested: new Set(),
-      inFlight: new Set(),
-      failed: new Set(),
-      backgroundCursor: 0,
-      flushScheduled: false,
-      anchor: null,
-      assetBySignature: new Map(),
-      signatureByAsset: new Map(),
-      thumbnails: new Map(),
-    })
-    documents.value.push({
-      id,
-      name,
-      pages: [],
-      canUndo: false,
-      canRedo: false,
-      hasPendingChanges: false,
-      previews: {},
-      previewCount: 0,
-      baselineVersion: 0,
-      busy: false,
-      selection: new Set(),
-      annotations: {},
-      splitParts: {},
-      locked: doc.isLocked(),
-      metadata: null,
-      pendingMetadata: [],
-      images: null,
-      imagePlacements: {},
-      history: [],
-      photoPages: {},
-      outline: null,
-      permissions: undefined,
-      restrictionsKept: false,
-    })
-    sync(id)
-  }
-
-  async function openFiles(files: File[]) {
-    loading.value += files.length
-    for (const file of files) {
-      try {
-        const bytes = await readFile(file)
-        const kind = detectKind(bytes)
-        if (!kind) throw new Error(t('store.errors.notPdfOrJpeg', { name: file.name }))
-        const id =
-          kind === 'pdf'
-            ? await editor.addDocument(bytes)
-            : await editor.addImage(bytes, imagePageOptions())
-        register(id, file.name)
-        activeId.value ??= id
-      } catch (err) {
-        report(err)
-      } finally {
-        loading.value -= 1
-      }
-    }
-  }
-
-  /**
-   * Renames a document in the app: the name it's listed under and the file
-   * name it's downloaded as (".pdf" is added there if missing). Blank names
-   * are ignored.
-   */
-  function rename(id: DocumentId, name: string) {
-    const state = stateOf(id)
-    const trimmed = name.trim()
-    if (state && trimmed) state.name = trimmed
-  }
-
-  function select(id: DocumentId) {
-    if (!stateOf(id) || id === activeId.value) return
-    activeId.value = id
-    viewerPageId.value = null
-  }
-
-  function close(id: DocumentId) {
-    const index = documents.value.findIndex((d) => d.id === id)
-    if (index === -1) return
-    // A merge or a copy of pages hands the same cached PNGs - so the same
-    // URLs - to another document: only those nobody else shows go.
-    const urls = internals.get(id)?.urls ?? new Set<string>()
-    internals.delete(id)
-    const kept = new Set([...internals.values()].flatMap((inner) => [...inner.urls]))
-    for (const url of urls) {
-      if (kept.has(url)) continue
-      URL.revokeObjectURL(url)
-      const png = pngByUrl.get(url)
-      if (png) urlByPng.delete(png)
-      pngByUrl.delete(url)
-    }
-    editor.removeDocument(id)
-    documents.value.splice(index, 1)
-    mergePicks.value = mergePicks.value.filter((pick) => pick !== id)
-    if (activeId.value === id) {
-      viewerPageId.value = null
-      const next = documents.value[Math.min(index, documents.value.length - 1)]
-      activeId.value = next?.id ?? null
-    }
-  }
-
-  /** Runs a synchronous model edit on the active document, then mirrors the result. */
-  function edit(fn: (doc: PdfDocument) => void) {
-    const id = activeId.value
-    const inner = id === null ? undefined : internals.get(id)
-    if (id === null || !inner || stateOf(id)?.busy) return
-    try {
-      fn(inner.doc)
-    } catch (err) {
-      report(err)
-    }
-    sync(id)
-  }
-
   const rotate = (page: PageId, degrees: number) => edit((doc) => doc.rotatePage(page, degrees))
   /** Drops the page's pending rotation: back to how it is in the file. */
   const resetRotation = (page: PageId) => edit((doc) => doc.resetRotation(page))
@@ -638,24 +405,6 @@ export const useEditorStore = defineStore('editor', () => {
       else doc.deletePage(page)
     })
   }
-
-  /** Runs an async whole-document operation on the active document, with the busy flag set meanwhile. */
-  async function runBusy(fn: (doc: PdfDocument, state: DocumentState) => Promise<void>) {
-    const state = active.value
-    const inner = state ? internals.get(state.id) : undefined
-    if (!state || !inner || state.busy) return
-    state.busy = true
-    try {
-      await fn(inner.doc, state)
-    } catch (err) {
-      report(err)
-    } finally {
-      state.busy = false
-      sync(state.id)
-    }
-  }
-
-  const commit = () => runBusy((doc) => doc.commit())
 
   // --- Signatures ------------------------------------------------------------
 
@@ -1190,194 +939,6 @@ export const useEditorStore = defineStore('editor', () => {
     return !wrong
   }
 
-  const download = () =>
-    runBusy(async (doc, state) => {
-      downloadBytes(await doc.exportBytes(), pdfFileName(state.name))
-    })
-
-  /**
-   * Asks for a page's thumbnail. Called by each card as it scrolls into
-   * view; requests are collected for a frame and rendered in batches, so a
-   * screenful of cards becomes a few `getPreviews` range calls (which spread
-   * the work over the worker pool) instead of one call per card.
-   */
-  function requestPreview(id: DocumentId, page: PageId) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner || state.previews[page] || inner.inFlight.has(page)) return
-    inner.requested.add(page)
-    if (inner.flushScheduled) return
-    inner.flushScheduled = true
-    requestAnimationFrame(() => {
-      inner.flushScheduled = false
-      void flushPreviews(id)
-    })
-  }
-
-  async function flushPreviews(id: DocumentId) {
-    const inner = internals.get(id)
-    if (!inner || inner.requested.size === 0) return
-    const pages = [...inner.requested]
-    inner.requested.clear()
-    foreground += 1
-    try {
-      await renderPreviews(id, pages)
-    } finally {
-      foreground -= 1
-    }
-  }
-
-  // --- Background rendering ----------------------------------------------
-  //
-  // Cards only ask for their thumbnail when they scroll into view. In the
-  // gaps, the rest of the pages are rendered too - the active document's
-  // first, then the others' - so scrolling finds them ready and the sidebar
-  // can show each document's progress. All of it runs on the workers; the
-  // main thread only hands out the work.
-  //
-  // The worker pool takes jobs first come, first served, so this goes a few
-  // pages at a time and only when nothing on screen is waiting: a card that
-  // scrolls into view waits for one small chunk at most, never for the
-  // whole document.
-
-  /** Pages per background chunk: about one per worker of the pool. */
-  const BACKGROUND_CHUNK = 8
-  /** Renders for the cards on screen being collected or under way. */
-  let foreground = 0
-  let backgroundScheduled = false
-  let backgroundRunning = false
-
-  /** Runs `task` once the browser has a moment (or soon, where it can't say). */
-  function whenIdle(task: () => void) {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(task, { timeout: 500 })
-    else setTimeout(task, 50)
-  }
-
-  /** Makes sure a background pass will run: after any change that leaves pages without a thumbnail. */
-  function scheduleBackground() {
-    if (backgroundScheduled || backgroundRunning) return
-    backgroundScheduled = true
-    whenIdle(() => {
-      backgroundScheduled = false
-      void renderInBackground()
-    })
-  }
-
-  /** The next pages to render behind the scenes: the active document's first. */
-  function nextBackgroundChunk(): { id: DocumentId; pages: PageId[] } | null {
-    const ordered = [...documents.value].sort(
-      (a, b) => Number(b.id === activeId.value) - Number(a.id === activeId.value),
-    )
-    for (const state of ordered) {
-      const inner = internals.get(state.id)
-      if (!inner) continue
-      // From the cursor on: the pages before it are done, and stay done
-      // until the cursor goes back to 0 (another size, other pages).
-      const all = state.pages
-      let index = inner.backgroundCursor
-      while (index < all.length && (state.previews[all[index]!.id] || inner.failed.has(all[index]!.id))) index++
-      inner.backgroundCursor = index
-      const pages: PageId[] = []
-      for (; index < all.length && pages.length < BACKGROUND_CHUNK; index++) {
-        const page = all[index]!
-        if (
-          !state.previews[page.id] &&
-          !inner.inFlight.has(page.id) &&
-          !inner.requested.has(page.id) &&
-          !inner.failed.has(page.id)
-        ) {
-          pages.push(page.id)
-        }
-      }
-      if (pages.length) return { id: state.id, pages }
-    }
-    return null
-  }
-
-  async function renderInBackground() {
-    // Nothing changes under a drag: picked up again when it ends (see the watch below).
-    if (backgroundRunning || draggingPages.value) return
-    // The cards on screen go first: try again once they're done.
-    const waiting = [...internals.values()].some((inner) => inner.requested.size > 0)
-    if (foreground > 0 || waiting) return scheduleBackground()
-    const chunk = nextBackgroundChunk()
-    if (!chunk) return
-    backgroundRunning = true
-    try {
-      await renderPreviews(chunk.id, chunk.pages)
-    } finally {
-      backgroundRunning = false
-    }
-    scheduleBackground()
-  }
-
-  watch(draggingPages, (dragging) => {
-    if (!dragging) scheduleBackground()
-  })
-
-  /**
-   * Thumbnails rendered so far for a document, at the current size, against
-   * its page count. Starts again from nothing when the size changes (the
-   * thumbnails are rendered anew, at the new resolution) or a commit
-   * replaces the pages.
-   */
-  function renderProgress(id: DocumentId): { done: number; total: number } {
-    const state = stateOf(id)
-    if (!state) return { done: 0, total: 0 }
-    return { done: state.previewCount, total: state.pages.length }
-  }
-
-  /** Renders `pages` of a document at the current scale, in range batches. */
-  async function renderPreviews(id: DocumentId, pages: PageId[]) {
-    const state = stateOf(id)
-    const inner = internals.get(id)
-    if (!state || !inner) return
-
-    const order = inner.doc.pages().map((p) => p.id)
-    const positionOf = new Map(order.map((page, index) => [page, index + 1]))
-    const positions = pages
-      .map((page) => positionOf.get(page) ?? 0)
-      .filter((position) => position > 0)
-      .sort((a, b) => a - b)
-
-    const batches: { start: number; end: number }[] = []
-    for (const position of positions) {
-      const last = batches[batches.length - 1]
-      if (last && position - last.end <= MAX_BATCH_GAP) last.end = position
-      else batches.push({ start: position, end: position })
-    }
-
-    const baseline = inner.baseline
-    const scale = previewScale.value
-    // A commit or undo may replace the baseline while a batch renders, or
-    // the slider change the scale: its pictures are then out of date.
-    const current = () => inner.baseline === baseline && previewScale.value === scale
-    await Promise.all(
-      batches.map(async (range) => {
-        const pages = order.slice(range.start - 1, range.end)
-        pages.forEach((page) => inner.inFlight.add(page))
-        try {
-          await inner.doc.getPreviews(scale, {
-            range,
-            onPreview: (preview) => {
-              if (!current() || !internals.has(id)) return
-              if (!state.previews[preview.id]) state.previewCount += 1
-              state.previews[preview.id] = urlFor(inner, preview.png)
-            },
-          })
-        } catch (err) {
-          if (current()) {
-            report(err)
-            // Not tried again behind the scenes (a card on screen still may).
-            for (const page of pages) if (!state.previews[page]) inner.failed.add(page)
-          }
-        } finally {
-          if (current()) pages.forEach((page) => inner.inFlight.delete(page))
-        }
-      }),
-    )
-  }
-
   function openViewer(page: PageId) {
     if (active.value?.pages.some((p) => p.id === page)) viewerPageId.value = page
   }
@@ -1411,9 +972,17 @@ export const useEditorStore = defineStore('editor', () => {
     return { bitmap, width, height }
   }
 
-  function dismissError() {
-    error.value = null
-  }
+  // Bound now that every function exists: sync() calls these in other areas.
+  Object.assign(ctx.api, {
+    syncAnnotations,
+    syncPhotoPages,
+    dropPreviews: previews.dropPreviews,
+    scheduleBackground: previews.scheduleBackground,
+    refreshMetadata,
+    refreshImages,
+    refreshOutline,
+    refreshPermissions,
+  } satisfies EditorApi)
 
   return {
     documents,

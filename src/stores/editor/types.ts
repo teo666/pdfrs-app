@@ -1,3 +1,4 @@
+import type { ComputedRef, Ref } from 'vue'
 import type {
   AssetId,
   DocumentId,
@@ -9,6 +10,7 @@ import type {
   PageId,
   PageInfo,
   PdfDocument,
+  PdfEditor,
   PdfImageInfo,
   PdfImagePlacement,
   PdfMetadata,
@@ -17,8 +19,7 @@ import type {
 } from 'pdfrs-editor'
 import type { BookletOptions, NUpOptions } from 'pdfrs-editor/operations'
 
-/** The page a JPEG becomes when opened or inserted: A4 or Letter (photo centred), or the photo's own size. */
-export type ImagePage = 'a4' | 'letter' | 'native'
+import type { ImagePage, Preferences } from './preferences'
 
 /** A photo page: the page it's on, and the white around the photo (only on A4/Letter). */
 export interface PhotoPage {
@@ -229,4 +230,53 @@ export interface DocumentInternals {
   signatureByAsset: Map<AssetId, Signature>
   /** Thumbnails of the document's images, by image key; dropped with the baseline. */
   thumbnails: Map<string, Promise<string>>
+}
+
+/**
+ * The calls from one area of the store into another. The modules never
+ * import each other: each reaches the others through `ctx.api`, which the
+ * store fills once every module is made, so the order of the calls (in
+ * `sync` above all) stays what it was in a single file.
+ */
+export interface EditorApi {
+  syncAnnotations(state: DocumentState, inner: DocumentInternals): void
+  syncPhotoPages(state: DocumentState, inner: DocumentInternals): void
+  dropPreviews(state: DocumentState, inner: DocumentInternals): void
+  scheduleBackground(): void
+  refreshMetadata(id: DocumentId): Promise<void>
+  refreshImages(id: DocumentId): Promise<void>
+  refreshOutline(id: DocumentId): Promise<void>
+  refreshPermissions(id: DocumentId): Promise<void>
+}
+
+/**
+ * What the store's modules share, made by `createCore`: the model, the
+ * reactive documents, the state more than one area touches, and the core
+ * actions every edit goes through.
+ */
+export interface EditorContext {
+  editor: PdfEditor
+  internals: Map<DocumentId, DocumentInternals>
+  documents: Ref<DocumentState[]>
+  activeId: Ref<DocumentId | null>
+  active: ComputedRef<DocumentState | null>
+  /** How many files or merges are being opened. */
+  loading: Ref<number>
+  error: Ref<string | null>
+  notice: Ref<Notice | null>
+  draggingPages: Ref<boolean>
+  mergePicks: Ref<DocumentId[]>
+  activeTool: Ref<ToolId | null>
+  viewerPageId: Ref<PageId | null>
+  prefs: Preferences
+  api: EditorApi
+  stateOf(id: DocumentId): DocumentState | undefined
+  report(err: unknown): void
+  notify(message: string, action?: Notice['action']): void
+  urlFor(inner: DocumentInternals, png: Uint8Array): string
+  sync(id: DocumentId): void
+  register(id: DocumentId, name: string): void
+  select(id: DocumentId): void
+  edit(fn: (doc: PdfDocument) => void): void
+  runBusy(fn: (doc: PdfDocument, state: DocumentState) => Promise<void>): Promise<void>
 }

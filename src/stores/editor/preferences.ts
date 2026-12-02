@@ -1,8 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import type { NUpOptions } from 'pdfrs-editor/operations'
 
-import type { ImagePage } from './types'
-
 /** Card width range of the thumbnail-size slider, in CSS pixels. */
 export const THUMB_SIZE = { min: 120, max: 360, default: 170 }
 
@@ -20,6 +18,8 @@ export function previewScaleFor(cardWidth: number): number {
 
 const THUMB_SIZE_KEY = 'pdfrs.thumbSize'
 
+/** The page a JPEG becomes when opened or inserted: A4 or Letter (photo centred), or the photo's own size. */
+export type ImagePage = 'a4' | 'letter' | 'native'
 const IMAGE_PAGES: ImagePage[] = ['a4', 'letter', 'native']
 const IMAGE_PAGE_KEY = 'pdfrs.imagePage'
 
@@ -107,3 +107,5 @@ export function createPreferences() {
 
   return { imagePage, imageMargin, imagePageOptions, thumbSize, previewScale }
 }
+
+export type Preferences = ReturnType<typeof createPreferences>
