@@ -28,6 +28,10 @@ export default {
     watermark: { label: 'Marca de agua', hint: 'Marca de agua: un texto, como «BORRADOR», en todas las páginas o en las seleccionadas' },
     pageNumbers: { label: 'Números', hint: 'Números de página, encabezados y pies de página' },
     crop: { label: 'Recortar', hint: 'Recorta las páginas: a mano, o quitando los márgenes blancos' },
+    redact: {
+      label: 'Tachar',
+      hint: 'Tachar: quita del archivo el texto y las imágenes bajo las áreas que marques, incluso todas las coincidencias de una búsqueda',
+    },
     merge: { label: 'Unir', hint: 'Unir varios documentos en uno' },
     split: { label: 'Dividir', hint: 'Dividir el documento en varias partes' },
     nup: {
@@ -74,6 +78,7 @@ export default {
       watermark: 'Marca de agua',
       pageNumbers: 'Números de página',
       crop: 'Recortar las páginas',
+      redact: 'Tachar partes del documento',
     },
     close: 'Cerrar el panel',
     locked: '«{name}» está protegido con contraseña: desbloquéalo para usar esta herramienta.',
@@ -155,6 +160,60 @@ export default {
     reset: 'Restablecer las páginas enteras',
   },
 
+  redact: {
+    intro:
+      'Tachar quita del archivo el texto, las imágenes y los dibujos bajo las áreas marcadas, y los cubre de negro: no es un rectángulo puesto encima. Primero se marcan las áreas, luego se tachan todas a la vez.',
+    noDocument: 'Abre un documento para tachar partes de él.',
+    mark: 'Marca las áreas',
+    markHint: 'Se abre la página: arrastra sobre las partes que quieras tachar.',
+    draw: 'Marcar en la página',
+    fromSearch:
+      'O busca un texto y marca todas sus coincidencias con el botón «Tachar todas las coincidencias» de la barra de búsqueda.',
+    search: 'Buscar en el texto',
+    marked: '1 área marcada | {n} áreas marcadas',
+    none: 'Ninguna área marcada.',
+    list: 'Áreas que tachar',
+    item: 'Página {page}',
+    show: 'Mostrar la página {page}',
+    remove: 'Quitar la marca de la página {page}',
+    pendingNote:
+      'Las áreas marcadas y aún no tachadas se tachan igualmente al aplicar los cambios, guardar o descargar.',
+    apply: 'Tachar 1 área… | Tachar {n} áreas…',
+    confirm: {
+      title: '¿Tachar definitivamente?',
+      what: 'El texto, las imágenes y los dibujos bajo el área marcada se quitan del archivo y se cubren de negro. | El texto, las imágenes y los dibujos bajo las {areas} áreas marcadas se quitan del archivo y se cubren de negro.',
+      final: 'Hasta que guardes puedes deshacerlo; en el archivo guardado ya no se podrá recuperar.',
+      cancel: 'Cancelar',
+      apply: 'Tachar',
+    },
+    result: {
+      title: 'Resultado del tachado',
+      done: 'Tachada 1 área (páginas: {pages}) | Tachadas {areas} áreas (páginas: {pages})',
+      glyphs: '1 carácter quitado | {n} caracteres quitados',
+      images: '1 imagen reescrita | {n} imágenes reescritas',
+      paths: '1 dibujo quitado | {n} dibujos quitados',
+      annotations: '1 anotación quitada | {n} anotaciones quitadas',
+      remaining:
+        '«{query}»: no queda ninguna coincidencia | «{query}»: aún 1 coincidencia | «{query}»: aún {n} coincidencias',
+      warnings: 'Avisos',
+      onPages: '(páginas {pages})',
+      undo: 'Deshacer (⌘Z) lo devuelve como estaba, hasta que guardes.',
+    },
+    /** What the engine couldn't do exactly (RedactReport.warnings). */
+    warnings: {
+      type3: 'Fuente Type 3: los recuadros de los caracteres son aproximados.',
+      unknownCMap:
+        'Codificación de caracteres desconocida: se ha quitado todo el texto de la operación que tocaba el área.',
+      vertical: 'Texto vertical: los recuadros de los caracteres son aproximados.',
+      clipText: 'Texto usado como recorte: revisa la página.',
+      partialPaths: 'Algunos dibujos tocan el área solo en parte: se quedan, cubiertos por el recuadro negro.',
+      imageDecode: 'No se ha podido leer una imagen: se ha sustituido entera.',
+      formDepth: 'Contenido anidado demasiado profundo: una parte no se ha revisado.',
+      noFontSize: 'Texto sin tamaño de fuente: recuadros aproximados.',
+      pattern: 'No se ha revisado el contenido de un motivo de relleno.',
+      other: 'Aviso del motor: {kind}.',
+    },
+  },
   watermark: {
     intro: 'Un texto repetido en las páginas, como «BORRADOR» o «CONFIDENCIAL». O una imagen, como un logotipo, con su transparencia. Entra en el documento al momento y las miniaturas lo muestran tal cual; se quita con Deshacer o desde el Historial.',
     noDocument: 'Abre un documento para ponerle una marca de agua.',

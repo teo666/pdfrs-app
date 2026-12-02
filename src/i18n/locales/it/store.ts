@@ -38,6 +38,7 @@ export default {
     nothingToCrop: 'Nessun margine bianco da togliere',
     uncropped: '1 pagina di nuovo intera | {n} pagine di nuovo intere',
     saved: 'Salvato in «{name}»',
+    redactionMarked: 'Segnata 1 area da oscurare | Segnate {n} aree da oscurare',
   },
   /** The buttons on the notices. */
   actions: {

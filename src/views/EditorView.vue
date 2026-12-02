@@ -11,6 +11,7 @@ import IconButton from '@/components/IconButton.vue'
 import LockedDocument from '@/components/LockedDocument.vue'
 import PageGrid from '@/components/PageGrid.vue'
 import PageViewer from '@/components/PageViewer.vue'
+import RedactConfirm from '@/components/RedactConfirm.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
 import ToolPanel from '@/components/ToolPanel.vue'
@@ -173,6 +174,9 @@ onUnmounted(() => {
       :doc="store.active"
       :page-id="store.viewerPageId"
     />
+
+    <!-- After the viewer: a modal opened later shows above it. -->
+    <RedactConfirm v-if="store.confirmingRedaction && store.active" />
 
     <Transition
       enter-from-class="opacity-0"

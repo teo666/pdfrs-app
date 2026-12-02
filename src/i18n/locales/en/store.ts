@@ -39,6 +39,7 @@ export default {
     nothingToCrop: 'No white margins to remove',
     uncropped: '1 page whole again | {n} pages whole again',
     saved: 'Saved to “{name}”',
+    redactionMarked: 'Marked 1 area to redact | Marked {n} areas to redact',
   },
   /** The buttons on the notices. */
   actions: {

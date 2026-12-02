@@ -16,6 +16,8 @@ import type {
   PdfImagePlacement,
   PdfMetadata,
   PdfPermissions,
+  RedactionMark,
+  RedactReport,
   SearchMatch,
   TextContent,
 } from 'pdfrs-editor'
@@ -49,6 +51,7 @@ export type ToolId =
   | 'watermark'
   | 'pageNumbers'
   | 'crop'
+  | 'redact'
 
 /** What an imposition tool makes: several pages per sheet, or a folded booklet. */
 export type Imposition =
@@ -170,6 +173,11 @@ export interface DocumentState {
    * `crop` is cropped.
    */
   pageBoxes: Record<PageId, PageBoxes> | null
+  /**
+   * Areas marked to be redacted and not applied yet, by page. Updated entry
+   * by entry, like `annotations`.
+   */
+  redactions: Record<PageId, RedactionMark[]>
   /** Every step that can be undone or redone, oldest first, the current one marked. */
   history: HistoryEntry[]
   /**
@@ -230,6 +238,26 @@ export interface SearchState {
   progress: { done: number; total: number } | null
   /** Goes up to ask the search field to take the focus. */
   focusRequest: number
+}
+
+/** A text search as it was asked: what, and how. */
+export interface SearchQuery {
+  query: string
+  caseSensitive: boolean
+  wholeWord: boolean
+}
+
+/** What the last redaction did, and what a search for the marked text finds after it. */
+export interface RedactionResult {
+  documentId: DocumentId
+  /** The document's `baselineVersion` right after it: an undo makes the result stale. */
+  version: number
+  /** How many areas were redacted, on how many pages. */
+  areas: number
+  pages: number
+  report: RedactReport
+  /** Each text looked for again after redacting, and how many matches are left. */
+  checks: { query: string; remaining: number }[]
 }
 
 /** How a click extends the selection: only this page, toggle it, or everything from the last clicked page to it. */
@@ -298,6 +326,7 @@ export interface DocumentInternals {
  */
 export interface EditorApi {
   syncAnnotations(state: DocumentState, inner: DocumentInternals): void
+  syncRedactions(state: DocumentState, inner: DocumentInternals): void
   syncPhotoPages(state: DocumentState, inner: DocumentInternals): void
   dropPreviews(state: DocumentState, inner: DocumentInternals): void
   scheduleBackground(): void

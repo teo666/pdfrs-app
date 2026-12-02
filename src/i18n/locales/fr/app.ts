@@ -103,6 +103,7 @@ export default {
     part: 'Partie {n}',
     excluded: 'exclue',
     searchHits: '1 résultat de recherche sur cette page | {n} résultats de recherche sur cette page',
+    redactions: '1 zone à caviarder sur cette page | {n} zones à caviarder sur cette page',
   },
   /** Sizes and page lists (lib/format.ts). */
   format: {

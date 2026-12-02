@@ -14,6 +14,8 @@ export default {
       imagesTitle: 'Show the images already on the page, to remove or download them',
       crop: 'Crop',
       cropTitle: 'Crop the page: drag the sides of the box',
+      redact: 'Redact',
+      redactTitle: 'Mark the parts to redact: drag over the page',
       close: 'Close preview',
       closeTitle: 'Close (Esc)',
     },
@@ -133,6 +135,14 @@ export default {
     wholePage: 'Whole page',
     wholePageTitle: 'Take this page’s crop away',
   },
+  redactLayer: {
+    bar: 'Redaction',
+    hint: 'Drag over the page to mark the parts to redact.',
+    count: '1 area marked | {n} areas marked',
+    done: 'Done',
+    apply: 'Redact…',
+    remove: 'Remove this mark',
+  },
   search: {
     label: 'Text search',
     field: 'Search the text',
@@ -150,6 +160,8 @@ export default {
     nextTitle: 'Next (Enter, F3)',
     close: 'Close the search',
     closeTitle: 'Close (Esc)',
+    redactAll: 'Redact every match',
+    redactAllTitle: 'Mark every match to be redacted (redacted from the Redact tool)',
   },
   signaturePanel: {
     title: 'Signatures',

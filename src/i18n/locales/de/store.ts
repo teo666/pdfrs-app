@@ -40,6 +40,7 @@ export default {
     nothingToCrop: 'Keine weißen Ränder zu entfernen',
     uncropped: '1 Seite wieder ganz | {n} Seiten wieder ganz',
     saved: 'In „{name}“ gespeichert',
+    redactionMarked: '1 Bereich zum Schwärzen markiert | {n} Bereiche zum Schwärzen markiert',
   },
   /** The buttons on the notices. */
   actions: {

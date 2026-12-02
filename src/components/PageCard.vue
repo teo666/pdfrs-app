@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CropRect, PageId, PageInfo } from 'pdfrs-editor'
+import type { CropRect, PageId, PageInfo, RedactionMark } from 'pdfrs-editor'
 
 import AppIcon from './AppIcon.vue'
 import IconButton from './IconButton.vue'
@@ -32,6 +32,8 @@ const props = defineProps<{
   imagePlacements: Record<PageId, PlacementView[]>
   /** The text search's matches by page, read here for the same reason as `previews`. */
   searchHits: Record<PageId, CropRect[]>
+  /** Areas marked to be redacted, by page, read here for the same reason as `previews`. */
+  redactions: Record<PageId, RedactionMark[]>
   disabled?: boolean
 }>()
 
@@ -62,6 +64,8 @@ const removedImages = computed(() =>
 )
 /** The text search's matches on this page. */
 const hits = computed(() => props.searchHits[props.page.id] ?? [])
+/** Areas of this page waiting to be redacted. */
+const marks = computed(() => props.redactions[props.page.id] ?? [])
 /** undefined: not splitting; 0: left out of every part; n: part n. */
 const part = computed(() => props.splitParts[props.page.id])
 const tint = computed(() =>
@@ -136,6 +140,18 @@ const inlineLabel = computed(() =>
         />
         <ImageLayer v-if="removedImages.length" :placements="removedImages" />
         <SearchHighlights v-if="hits.length" :rects="hits" />
+        <div
+          v-for="mark in marks"
+          :key="`r${mark.id}`"
+          class="pointer-events-none absolute bg-black/75 outline-1 outline-danger"
+          :style="{
+            left: `${mark.x * 100}%`,
+            top: `${mark.y * 100}%`,
+            width: `${mark.width * 100}%`,
+            height: `${mark.height * 100}%`,
+          }"
+          data-redaction-mark
+        />
         <template v-for="stamp in stamps" :key="stamp.id">
           <!-- Text: its box takes the laid out text's proportions (or the stretched height). -->
           <div
@@ -285,6 +301,16 @@ const inlineLabel = computed(() =>
       >
         <AppIcon name="search" :size="11" />
         {{ hits.length }}
+      </span>
+      <!-- Marked to be redacted: how many areas. -->
+      <span
+        v-if="marks.length"
+        class="flex items-center gap-0.5 rounded-full bg-danger px-1.5 font-semibold text-white"
+        :title="t('app.card.redactions', marks.length)"
+        data-redaction-count
+      >
+        <AppIcon name="redact" :size="11" />
+        {{ marks.length }}
       </span>
       <button
         v-if="page.pendingRotation"

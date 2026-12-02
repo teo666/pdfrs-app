@@ -15,6 +15,8 @@ export default {
         'Afficher les images déjà présentes sur la page, pour les retirer ou les télécharger',
       crop: 'Rogner',
       cropTitle: 'Rogner la page : faites glisser les côtés du cadre',
+      redact: 'Caviarder',
+      redactTitle: 'Marquer les parties à caviarder : faites glisser sur la page',
       close: 'Fermer l’aperçu',
       closeTitle: 'Fermer (Échap)',
     },
@@ -138,6 +140,14 @@ export default {
     wholePage: 'Page entière',
     wholePageTitle: 'Retirer le rognage de cette page',
   },
+  redactLayer: {
+    bar: 'Caviardage',
+    hint: 'Faites glisser sur la page pour marquer les parties à caviarder.',
+    count: '1 zone marquée | {n} zones marquées',
+    done: 'Terminé',
+    apply: 'Caviarder…',
+    remove: 'Retirer cette marque',
+  },
   search: {
     label: 'Recherche dans le texte',
     field: 'Rechercher dans le texte',
@@ -155,6 +165,8 @@ export default {
     nextTitle: 'Suivant (Entrée, F3)',
     close: 'Fermer la recherche',
     closeTitle: 'Fermer (Échap)',
+    redactAll: 'Caviarder toutes les occurrences',
+    redactAllTitle: 'Marquer toutes les occurrences à caviarder (caviardées depuis l’outil Caviarder)',
   },
   signaturePanel: {
     title: 'Signatures',

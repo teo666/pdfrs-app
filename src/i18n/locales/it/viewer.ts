@@ -12,6 +12,8 @@ export default {
       imagesTitle: 'Mostra le immagini già presenti nella pagina, per rimuoverle o scaricarle',
       crop: 'Ritaglia',
       cropTitle: 'Ritaglia la pagina: trascina i lati del riquadro',
+      redact: 'Oscura',
+      redactTitle: 'Segna le parti da oscurare: trascina sulla pagina',
       close: 'Chiudi anteprima',
       closeTitle: 'Chiudi (Esc)',
     },
@@ -135,6 +137,14 @@ export default {
     wholePage: 'Pagina intera',
     wholePageTitle: 'Togli il ritaglio di questa pagina',
   },
+  redactLayer: {
+    bar: 'Oscuramento',
+    hint: 'Trascina sulla pagina per segnare le parti da oscurare.',
+    count: '1 area segnata | {n} aree segnate',
+    done: 'Fine',
+    apply: 'Oscura…',
+    remove: 'Togli questo segno',
+  },
   search: {
     label: 'Ricerca nel testo',
     field: 'Cerca nel testo',
@@ -152,6 +162,8 @@ export default {
     nextTitle: 'Successivo (Invio, F3)',
     close: 'Chiudi la ricerca',
     closeTitle: 'Chiudi (Esc)',
+    redactAll: 'Oscura tutte le occorrenze',
+    redactAllTitle: 'Segna tutte le occorrenze da oscurare (si oscurano dallo strumento Oscura)',
   },
   signaturePanel: {
     title: 'Firme',

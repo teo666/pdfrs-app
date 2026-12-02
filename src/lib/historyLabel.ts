@@ -121,6 +121,14 @@ export function historyLabel(entry: { label: string; action?: HistoryAction }): 
     case 'cropToContent':
     case 'resetCrop':
       return t(`history.${type}`, { page, count }, count)
+    case 'markRedaction':
+      return params.page !== undefined
+        ? t('history.markRedactionPage', { page })
+        : t('history.markRedaction', { count }, count)
+    case 'unmarkRedaction':
+      return t('history.unmarkRedaction', { page })
+    case 'redact':
+      return t('history.redact', { page, count }, count)
     case 'blankPage':
       return t('history.blankPage', { position: num('position') })
     case 'replaceImage': {

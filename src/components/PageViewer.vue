@@ -11,6 +11,8 @@ import CropLayer from './CropLayer.vue'
 import ImageLayer from './ImageLayer.vue'
 import PdfImageBar from './PdfImageBar.vue'
 import PhotoPageBar from './PhotoPageBar.vue'
+import RedactBar from './RedactBar.vue'
+import RedactLayer from './RedactLayer.vue'
 import SearchBar from './SearchBar.vue'
 import SearchHighlights from './SearchHighlights.vue'
 import SignaturePanel from './SignaturePanel.vue'
@@ -105,6 +107,26 @@ watch(
     selectedAnnotation.value = null
     selectedPlacement.value = null
     signing.value = false
+    store.redacting = false
+  },
+  { immediate: true },
+)
+
+// --- Redaction -----------------------------------------------------------
+
+/** The areas of this page marked to be redacted. */
+const pageMarks = computed(() => props.doc.redactions[props.pageId] ?? [])
+
+// Drawing marks takes the pointer: nothing else stays selected or out.
+watch(
+  () => store.redacting,
+  (redacting) => {
+    if (!redacting) return
+    selectedAnnotation.value = null
+    selectedPlacement.value = null
+    signing.value = false
+    showingImages.value = false
+    store.cropping = false
   },
   { immediate: true },
 )
@@ -130,7 +152,9 @@ watch(
 )
 
 /** The text can be selected while no tool that uses the pointer on the page is out. */
-const textSelectable = computed(() => !signing.value && !showingImages.value && !store.cropping)
+const textSelectable = computed(
+  () => !signing.value && !showingImages.value && !store.cropping && !store.redacting,
+)
 
 // --- Editing a text already placed ----------------------------------------
 
@@ -224,6 +248,7 @@ function onKeyDown(event: KeyboardEvent) {
 function onCancel(event: Event) {
   event.preventDefault()
   if (store.cropping) cancelCrop()
+  else if (store.redacting) store.redacting = false
   else if (editingText.value) editingText.value = false
   else if (selectedAnnotation.value !== null) selectedAnnotation.value = null
   else if (selectedPlacement.value !== null) selectedPlacement.value = null
@@ -239,6 +264,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   dialog.value?.close()
   store.cropping = false
+  store.redacting = false
 })
 </script>
 
@@ -352,6 +378,16 @@ onBeforeUnmount(() => {
                     @select="selectPlacement"
                     @move="(id, box, turn) => store.moveImage(id, box, turn)"
                   />
+                  <RedactLayer
+                    v-if="pageMarks.length || store.redacting"
+                    :marks="pageMarks"
+                    :drawing="store.redacting && !doc.busy"
+                    :rotation="rotation"
+                    :page-width="shown.width * zoom"
+                    :page-height="shown.height * zoom"
+                    @add="(rect) => store.addRedaction(pageId, rect)"
+                    @remove="(id) => store.removeRedaction(id)"
+                  />
                   <CropLayer
                     v-if="store.cropping"
                     v-model:rect="cropRect"
@@ -393,6 +429,9 @@ onBeforeUnmount(() => {
             @apply="applyCrop"
             @cancel="cancelCrop"
           />
+
+          <!-- Drawing the areas to redact: how many, redact them, done. -->
+          <RedactBar v-else-if="store.redacting" :doc="doc" />
 
           <!-- What applies to the selected signature: this page, or all of them. -->
           <AnnotationBar

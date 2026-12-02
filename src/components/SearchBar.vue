@@ -60,6 +60,12 @@ function close() {
   viewer?.focus()
 }
 
+/** Marks every match to be redacted (applied from the Oscura tool, which opens). */
+function markAll() {
+  const { matches, query, caseSensitive, wholeWord } = store.search
+  store.markMatches(matches, { query, caseSensitive, wholeWord })
+}
+
 function onKeyDown(event: KeyboardEvent) {
   if (event.key === 'Enter') {
     event.preventDefault()
@@ -155,6 +161,16 @@ const buttonClass = computed(() =>
       @click="store.stepSearch(1)"
     >
       <AppIcon name="chevron-down" :size="16" />
+    </button>
+    <button
+      class="grid size-7 cursor-pointer place-items-center rounded transition-colors disabled:cursor-default"
+      :class="buttonClass"
+      :aria-label="t('viewer.search.redactAll')"
+      :title="t('viewer.search.redactAllTitle')"
+      :disabled="store.search.matches.length === 0 || store.active?.busy"
+      @click="markAll"
+    >
+      <AppIcon name="redact" :size="15" />
     </button>
     <button
       class="grid size-7 cursor-pointer place-items-center rounded transition-colors"

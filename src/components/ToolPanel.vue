@@ -18,6 +18,7 @@ import SplitTool from './SplitTool.vue'
 import TextTool from './TextTool.vue'
 import WatermarkTool from './WatermarkTool.vue'
 import PageNumbersTool from './PageNumbersTool.vue'
+import RedactTool from './RedactTool.vue'
 import { useEditorStore } from '@/stores/editor'
 
 const store = useEditorStore()
@@ -50,6 +51,7 @@ const title = computed(() => (store.activeTool ? t(`tools.panel.titles.${store.a
       <WatermarkTool v-else-if="store.activeTool === 'watermark'" />
       <PageNumbersTool v-else-if="store.activeTool === 'pageNumbers'" />
       <CropTool v-else-if="store.activeTool === 'crop'" />
+      <RedactTool v-else-if="store.activeTool === 'redact'" />
       <MergeTool v-else-if="store.activeTool === 'merge'" />
       <SplitTool v-else-if="store.activeTool === 'split'" />
       <NupTool v-else-if="store.activeTool === 'nup'" />
