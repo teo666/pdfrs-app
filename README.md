@@ -138,7 +138,9 @@ pnpm build
 pnpm build:extension   # l'estensione, in dist-extension/
 ```
 
-La prima volta Playwright ha bisogno del browser: `pnpm exec playwright install chromium`.
+Gli e2e girano su Chromium, Firefox e WebKit (in CI uno per job); da soli: `pnpm test:e2e --project=firefox`. Estensione e sito offline si provano solo su Chromium. La prima volta Playwright ha bisogno dei browser: `pnpm exec playwright install chromium firefox webkit`.
+
+Dopo `pnpm build-only`, `node scripts/check-size.mjs` confronta JavaScript e CSS di `dist/assets` con `size-budget.json` (lo fa anche la CI): un limite si alza apposta, nel commit che fa crescere l'app, dicendo perché.
 
 Gli e2e prendono `test` da `e2e/fixtures.ts`, che toglie dalla pagina i picker della File System Access API: Playwright non sa guidare i dialoghi nativi, quindi i test aprono con l'`<input>` e salvano scaricando. `e2e/save.spec.ts` li rimette con `test.use({ fileSystemAccess: true })` e un finto file system nella pagina.
 

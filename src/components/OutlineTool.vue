@@ -106,6 +106,9 @@ const rows = computed<Row[]>(() => {
 
 function pick(index: number, event: MouseEvent, page: number | null) {
   current.value = index
+  // Safari doesn't focus a button that's clicked: without this, F2 and the
+  // arrow keys right after a click would go nowhere.
+  ;(event.currentTarget as HTMLElement | null)?.focus()
   if (page !== null) store.revealPage(page, modeOf(event))
 }
 
