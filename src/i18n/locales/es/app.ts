@@ -73,6 +73,9 @@ export default {
     restore: 'Restaurar',
     extract: 'Extraer a un documento nuevo',
     extractTitle: 'Copia las páginas seleccionadas, tal como se ven, en un documento nuevo',
+    duplicate: 'Duplicar',
+    duplicateTitle: 'Duplica las páginas seleccionadas y pone las copias justo después',
+    duplicateNotBlock: 'Solo se duplica una página o páginas seguidas',
   },
   /** The grid of pages. */
   grid: {

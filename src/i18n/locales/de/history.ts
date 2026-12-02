@@ -24,6 +24,7 @@ export default {
   resetCrop: 'Seite {page} ganz | {count} Seiten ganz',
   pageLabels: 'Seitenzahl auf Seite {page} | Seitenzahlen auf {count} Seiten',
   blankPage: 'Leere Seite an Position {position} einfügen',
+  duplicatePages: 'Seite {position} duplizieren | {count} Seiten ab Position {position} duplizieren',
   fillField: '„{name}“ ausfüllen',
   resetField: '„{name}“ zurücksetzen',
   flattenForm: 'Formular reduzieren (1 Feld) | Formular reduzieren ({count} Felder)',

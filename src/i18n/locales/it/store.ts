@@ -23,6 +23,7 @@ export default {
     watermarked: 'Filigrana aggiunta a 1 pagina | Filigrana aggiunta a {n} pagine',
     pageLabels: 'Numeri aggiunti a 1 pagina | Numeri aggiunti a {n} pagine',
     blankPage: 'Pagina bianca inserita in posizione {position}',
+    duplicated: 'Pagina duplicata | {n} pagine duplicate',
     moved: 'Spostata 1 pagina in «{target}» | Spostate {n} pagine in «{target}»',
     copied: 'Copiata 1 pagina in «{target}» | Copiate {n} pagine in «{target}»',
     created: 'Creato «{name}»: l’originale resta com’era',

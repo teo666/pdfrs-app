@@ -25,6 +25,7 @@ export default {
     watermarked: 'Wasserzeichen auf 1 Seite gesetzt | Wasserzeichen auf {n} Seiten gesetzt',
     pageLabels: 'Zahlen auf 1 Seite gesetzt | Zahlen auf {n} Seiten gesetzt',
     blankPage: 'Leere Seite an Position {position} eingefügt',
+    duplicated: 'Seite dupliziert | {n} Seiten dupliziert',
     moved: '1 Seite nach „{target}“ verschoben | {n} Seiten nach „{target}“ verschoben',
     copied: '1 Seite nach „{target}“ kopiert | {n} Seiten nach „{target}“ kopiert',
     created: '„{name}“ erstellt: das Original bleibt unverändert',

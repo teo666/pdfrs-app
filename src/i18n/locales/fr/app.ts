@@ -76,6 +76,9 @@ export default {
     extract: 'Extraire dans un nouveau document',
     extractTitle:
       'Copier les pages sélectionnées, telles qu’elles apparaissent, dans un nouveau document',
+    duplicate: 'Dupliquer',
+    duplicateTitle: 'Duplique les pages sélectionnées et place les copies juste après',
+    duplicateNotBlock: 'Seules une page ou des pages qui se suivent peuvent être dupliquées',
   },
   /** The grid of pages. */
   grid: {

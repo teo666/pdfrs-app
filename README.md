@@ -44,6 +44,7 @@
 - Ruota, elimina e riordina le pagine trascinandole.
 - Selezione con clic, ⇧+clic e ⌘/Ctrl+A, poi operazioni su tutto il gruppo.
 - Estrae pagine in un nuovo documento.
+- Duplica una pagina o un blocco di pagine consecutive: le copie vanno subito dopo, con le rotazioni e le firme che avevano.
 - Sposta o copia pagine tra documenti trascinandole sul loro nome.
 - Inserisce le pagine di un altro file, o una pagina bianca della misura di quella accanto.
 - Una foto diventa una pagina A4, Letter o delle sue misure, con il margine che scegli.

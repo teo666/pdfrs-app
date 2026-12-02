@@ -88,6 +88,7 @@ const ACTIONS = [
   'imageThumbnail',
   'impose',
   'insertBlankPage',
+  'duplicateSelected',
   'insertFiles',
   'lighten',
   'loadCompareDiff',
