@@ -62,6 +62,8 @@ export default {
     saveAs: 'Enregistrer sous…',
     saveAsTitle: 'Enregistrer dans un fichier de votre choix ({shortcut})',
     unsaved: '· non enregistré',
+    fileSizeTitle: 'Taille du fichier',
+    fileSizePending: 'Taille du fichier tel qu\'il est : les modifications non appliquées ne comptent pas',
     selectionActions: 'Actions sur les pages sélectionnées',
     selected: '1 page sélectionnée | {n} pages sélectionnées',
     selectAll: 'Tout sélectionner',

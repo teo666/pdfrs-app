@@ -120,6 +120,7 @@ export function createCore(prefs: Preferences) {
     state.history = doc.history()
     state.hasPendingChanges = doc.hasPendingChanges()
     state.unsaved = inner.neverSaved || doc.hasUnsavedChanges()
+    state.byteSize = doc.getBytes().length
     state.fileName = inner.handle?.name ?? null
     api.syncAnnotations(state, inner)
     api.syncRedactions(state, inner)
@@ -178,6 +179,7 @@ export function createCore(prefs: Preferences) {
       canRedo: false,
       hasPendingChanges: false,
       unsaved: false,
+      byteSize: 0,
       fileName: null,
       previews: {},
       previewCount: 0,

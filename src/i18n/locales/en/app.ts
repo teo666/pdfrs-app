@@ -58,6 +58,8 @@ export default {
     saveAs: 'Save as…',
     saveAsTitle: 'Save to a file you choose ({shortcut})',
     unsaved: '· not saved',
+    fileSizeTitle: 'File size',
+    fileSizePending: 'Size of the file as it is now: changes not applied yet aren\'t counted',
     selectionActions: 'Actions on the selected pages',
     selected: '1 page selected | {n} pages selected',
     selectAll: 'Select all',

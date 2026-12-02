@@ -388,6 +388,10 @@ test('duplicates a page or a block of pages right after it, the copies selected;
   const thumb = (index: number) => cards(page).nth(index).getByRole('checkbox', { name: /Seleziona/ })
   const bar = page.getByRole('toolbar', { name: 'Azioni sulle pagine selezionate' })
   const duplicate = bar.getByRole('button', { name: 'Duplica' })
+  // The file's size sits under the title, and follows what's done to the file.
+  const size = page.locator('[data-file-size]')
+  await expect(size).toHaveText(/· [\d,.]+ (KB|MB|byte)/)
+  const sizeBefore = await size.textContent()
 
   // Pages 3-5: the copies come right after them, and they're what's selected.
   await thumb(2).click()
@@ -395,6 +399,7 @@ test('duplicates a page or a block of pages right after it, the copies selected;
   await duplicate.click()
   await expect(cards(page)).toHaveCount(13)
   await expect(page.getByText('3 pagine duplicate')).toBeVisible()
+  await expect(size).not.toHaveText(sizeBefore!)
   await expect.poll(() => pageIds(page)).toEqual([1, 2, 3, 4, 5, 11, 12, 13, 6, 7, 8, 9, 10])
   await expect(bar).toContainText('3 pagine selezionate')
   await expectAllThumbnails(page, 13)

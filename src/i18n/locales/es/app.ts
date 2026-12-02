@@ -60,6 +60,8 @@ export default {
     saveAs: 'Guardar como…',
     saveAsTitle: 'Guardar en un archivo que elijas ({shortcut})',
     unsaved: '· sin guardar',
+    fileSizeTitle: 'Tamaño del archivo',
+    fileSizePending: 'Tamaño del archivo tal como está: los cambios sin aplicar no cuentan',
     selectionActions: 'Acciones sobre las páginas seleccionadas',
     selected: '1 página seleccionada | {n} páginas seleccionadas',
     selectAll: 'Seleccionar todas',
