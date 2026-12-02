@@ -37,6 +37,10 @@ export default {
     split: { label: 'Split', hint: 'Split the document into several parts' },
     nup: { label: 'N-up', hint: 'Several pages on each sheet, to print with less paper' },
     booklet: { label: 'Booklet', hint: 'A booklet to print double-sided and fold in half' },
+    compare: {
+      label: 'Compare',
+      hint: 'Compare two open documents: pages side by side, differences highlighted',
+    },
     outline: {
       label: 'Outline',
       hint: 'Document outline: the bookmarks, to jump to pages',
@@ -65,6 +69,7 @@ export default {
       split: 'Split document',
       nup: 'Multiple pages per sheet',
       booklet: 'Booklet',
+      compare: 'Compare two documents',
       protect: 'Password protect',
       properties: 'Document properties',
       images: 'Document images',
@@ -370,6 +375,18 @@ export default {
     submit: 'Create booklet',
   },
 
+  compare: {
+    intro:
+      'Compares the active document with another open one: the pages side by side and lined up, the changed areas highlighted, and for each page whether it is the same, changed, added or removed.',
+    noDocument: 'Open a document to compare it with another.',
+    noOther: 'Open a second document (another version of the same one, say) to compare them.',
+    with: 'Compare “{name}” with',
+    pending:
+      'There are changes not applied yet: the comparison leaves them out and looks at the documents as they were opened or last applied.',
+    start: 'Compare',
+    keys: 'N and P go to the next and the previous difference, Esc closes the comparison.',
+    stop: 'Close the comparison',
+  },
   protect: {
     intro:
       'Create a copy of the document that opens only with the password (AES-256 encryption). The copy appears in the list with a padlock; the original stays as it is, editable.',

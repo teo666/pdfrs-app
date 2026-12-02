@@ -46,6 +46,10 @@ export default {
       label: 'Broschüre',
       hint: 'Broschüre zum beidseitigen Drucken und Falten in der Mitte',
     },
+    compare: {
+      label: 'Vergleichen',
+      hint: 'Zwei geöffnete Dokumente vergleichen: Seiten nebeneinander, Unterschiede hervorgehoben',
+    },
     outline: {
       label: 'Inhalt',
       hint: 'Inhaltsverzeichnis des Dokuments: die Lesezeichen, um zu den Seiten zu springen',
@@ -77,6 +81,7 @@ export default {
       split: 'Dokument aufteilen',
       nup: 'Mehrere Seiten pro Blatt',
       booklet: 'Broschüre',
+      compare: 'Zwei Dokumente vergleichen',
       protect: 'Mit Passwort schützen',
       properties: 'Dokumenteigenschaften',
       images: 'Bilder des Dokuments',
@@ -390,6 +395,18 @@ export default {
     submit: 'Broschüre erstellen',
   },
 
+  compare: {
+    intro:
+      'Vergleicht das aktive Dokument mit einem anderen geöffneten: die Seiten nebeneinander und einander zugeordnet, geänderte Bereiche hervorgehoben, und für jede Seite, ob sie gleich, geändert, hinzugefügt oder entfernt ist.',
+    noDocument: 'Öffne ein Dokument, um es mit einem anderen zu vergleichen.',
+    noOther: 'Öffne ein zweites Dokument (etwa eine andere Version desselben), um beide zu vergleichen.',
+    with: '„{name}“ vergleichen mit',
+    pending:
+      'Es gibt noch nicht angewendete Änderungen: Der Vergleich lässt sie weg und betrachtet die Dokumente so, wie sie geöffnet oder zuletzt angewendet wurden.',
+    start: 'Vergleichen',
+    keys: 'N und P springen zum nächsten und zum vorigen Unterschied, Esc schließt den Vergleich.',
+    stop: 'Vergleich schließen',
+  },
   protect: {
     intro:
       'Erstellt eine Kopie des Dokuments, die sich nur mit dem Passwort öffnet (AES-256-Verschlüsselung). Die Kopie erscheint in der Liste mit einem Schloss; das Original bleibt, wie es ist, und bearbeitbar.',

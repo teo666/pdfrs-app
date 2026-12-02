@@ -42,6 +42,10 @@ export default {
       label: 'Cuadernillo',
       hint: 'Cuadernillo para imprimir a doble cara y doblar por la mitad',
     },
+    compare: {
+      label: 'Comparar',
+      hint: 'Compara dos documentos abiertos: páginas una al lado de otra, diferencias resaltadas',
+    },
     outline: {
       label: 'Índice',
       hint: 'Índice del documento: los marcadores, para ir a las páginas',
@@ -70,6 +74,7 @@ export default {
       split: 'Dividir documento',
       nup: 'Varias páginas por hoja',
       booklet: 'Cuadernillo',
+      compare: 'Comparar dos documentos',
       protect: 'Proteger con contraseña',
       properties: 'Propiedades del documento',
       images: 'Imágenes del documento',
@@ -380,6 +385,18 @@ export default {
     submit: 'Crear cuadernillo',
   },
 
+  compare: {
+    intro:
+      'Compara el documento activo con otro abierto: las páginas una al lado de otra y alineadas, las zonas cambiadas resaltadas y, para cada página, si es igual, modificada, añadida o quitada.',
+    noDocument: 'Abre un documento para compararlo con otro.',
+    noOther: 'Abre un segundo documento (por ejemplo, otra versión del mismo) para compararlos.',
+    with: 'Comparar «{name}» con',
+    pending:
+      'Hay cambios aún sin aplicar: la comparación los deja fuera y mira los documentos tal como se abrieron o se aplicaron por última vez.',
+    start: 'Comparar',
+    keys: 'N y P pasan a la diferencia siguiente y a la anterior, Esc cierra la comparación.',
+    stop: 'Cerrar la comparación',
+  },
   protect: {
     intro:
       'Crea una copia del documento que solo se abre con la contraseña (cifrado AES-256). La copia aparece en la lista con un candado; el original queda como está, editable.',
