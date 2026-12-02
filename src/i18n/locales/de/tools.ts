@@ -58,6 +58,10 @@ export default {
       label: 'Bilder',
       hint: 'Die Bilder, die schon im PDF sind: ansehen, herunterladen, ersetzen, entfernen oder komprimieren',
     },
+    lighten: {
+      label: 'Verkleinern',
+      hint: 'Verkleinern: eine kleinere Kopie, verlustfrei oder mit neu komprimierten Bildern',
+    },
     protect: {
       label: 'Schützen',
       hint: 'Mit Passwort schützen: eine Kopie, die sich nur mit dem Passwort öffnet',
@@ -85,6 +89,7 @@ export default {
       protect: 'Mit Passwort schützen',
       properties: 'Dokumenteigenschaften',
       images: 'Bilder des Dokuments',
+      lighten: 'Datei verkleinern',
       history: 'Verlauf der Änderungen',
       outline: 'Inhaltsverzeichnis',
       watermark: 'Wasserzeichen',
@@ -502,21 +507,49 @@ export default {
     replaceEverywhere: 'Auf allen Seiten ersetzen',
     cannotReplace:
       'Dieses Bild steht direkt in der Seite (oder ist eine Maske): Es lässt sich nicht ersetzen',
-    /** Recompressing the images, into a lighter copy. */
+    /** A lighter copy: the Alleggerisci tool does it. */
     compress: {
       title: 'Datei verkleinern',
-      intro:
-        'Komprimiert die Bilder neu und verkleinert sie auf die Auflösung, die sie dort brauchen, wo sie gezeichnet werden. Erstellt eine Kopie: Das Original bleibt unverändert.',
-      level: 'Qualität',
-      levels: {
-        high: { label: 'Hohe Qualität', hint: 'Fast wie das Original (220 dpi)' },
-        balanced: { label: 'Ausgewogen', hint: 'Gut am Bildschirm und im Druck (150 dpi)' },
-        small: { label: 'Kleine Datei', hint: 'Zum Versenden oder Lesen am Bildschirm (100 dpi)' },
-      },
-      submit: 'Bilder komprimieren',
+      hint: 'Für eine kleinere Kopie, auf Wunsch auch mit neu komprimierten Bildern, gibt es das Werkzeug Verkleinern.',
+      open: 'Verkleinern öffnen',
     },
   },
 
+  lighten: {
+    intro:
+      'Erstellt eine kleinere Kopie des Dokuments, so wie es jetzt ist, samt ausstehender Änderungen. Das Original bleibt unverändert.',
+    noDocument: 'Öffne ein Dokument, um es zu verkleinern.',
+    how: 'Wie',
+    levels: {
+      lossless: {
+        label: 'Verlustfrei',
+        hint: 'Entfernt Vorschaubilder und private Daten, speichert gleiche Schriften und Bilder nur einmal, komprimiert alles: Die Qualität bleibt gleich.',
+      },
+      high: { label: 'Bilder in hoher Qualität', hint: 'Komprimiert zusätzlich die Bilder: fast wie das Original (220 dpi)' },
+      balanced: { label: 'Ausgewogene Bilder', hint: 'Komprimiert zusätzlich die Bilder: gut am Bildschirm und im Druck (150 dpi)' },
+      small: { label: 'Kleine Datei', hint: 'Komprimiert zusätzlich die Bilder: zum Versenden oder Lesen am Bildschirm (100 dpi)' },
+    },
+    removeXmp: 'Auch die XMP-Metadaten entfernen',
+    removeXmpHint: 'PDF/A braucht sie: Behalte sie, wenn die Datei ein PDF/A bleiben soll.',
+    signedNote: 'Ist die Datei digital signiert, sind die Signaturen in der Kopie nicht mehr gültig.',
+    submit: 'Kleinere Kopie erstellen',
+    result: {
+      title: 'Ergebnis',
+      sizes: 'Von {before} auf {after} (−{percent} %)',
+      images: 'Bilder: {size} weniger',
+      structure: 'Struktur: {size} weniger',
+      removed: '1 unnötiges Objekt entfernt | {n} unnötige Objekte entfernt',
+      deduplicated: '1 doppeltes Objekt zusammengeführt | {n} doppelte Objekte zusammengeführt',
+      recompressed: '1 Datenstrom besser komprimiert | {n} Datenströme besser komprimiert',
+      notLighter: 'Die Datei wird nicht kleiner: Sie bleibt bei {size}, es wurde keine Kopie erstellt.',
+      fullFonts:
+        '1 Schrift ist vollständig eingebettet ({size}): Dieses Werkzeug verkleinert sie nicht. | {n} Schriften sind vollständig eingebettet ({size}): Dieses Werkzeug verkleinert sie nicht.',
+      signed: 'Die Datei war digital signiert: In der Kopie sind die Signaturen nicht mehr gültig.',
+      restrictionsKept:
+        'Die Kopie behält die Einschränkungen der Datei: Sie ist wie das Original verschlüsselt und deshalb etwas weniger klein.',
+      backToOriginal: 'Zurück zum Original',
+    },
+  },
   outline: {
     intro:
       'Die Lesezeichen des Dokuments. Klicke auf einen Eintrag, um zu seiner Seite zu gehen; mit Umschalt wählst du alle Seiten bis dorthin, mit ⌘/Strg fügst du sie der Auswahl hinzu. Du kannst Einträge hinzufügen, umbenennen, verschieben und entfernen: Die Änderungen werden mit den anderen angewendet. Das Inhaltsverzeichnis bleibt beim Löschen, Umordnen, Extrahieren, Verschieben oder Verbinden von Seiten erhalten.',

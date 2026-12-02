@@ -33,12 +33,12 @@ export default {
     unlocked: 'Created “{name}”, without a password',
     imageReplaced: 'Image replaced | Image replaced on {n} pages',
     /** `before`/`after`: the file's size, formatted. */
-    compressed: 'Created “{name}”: from {before} to {after} (−{percent}%)',
-    nothingToCompress: 'No image gets lighter at this level: the file stays as it is',
     cropped: 'Cropped 1 page | Cropped {n} pages',
     nothingToCrop: 'No white margins to remove',
     uncropped: '1 page whole again | {n} pages whole again',
     saved: 'Saved to “{name}”',
+    lightened: 'Created “{name}”: from {before} to {after} (−{percent}%)',
+    nothingToLighten: 'The file doesn’t get lighter: it stays as it is',
     redactionMarked: 'Marked 1 area to redact | Marked {n} areas to redact',
   },
   /** The buttons on the notices. */
@@ -57,9 +57,9 @@ export default {
     extracted: '{base} (extract).pdf',
     protected: '{base} (protected).pdf',
     unlocked: '{base} (unlocked).pdf',
+    lightened: '{base} (lighter).pdf',
     image: '{base} - image {n}.{extension}',
     signature: 'Signature {n}',
-    compressed: '{base} (compressed).pdf',
   },
   /** Adding signatures and images to the library. */
   library: {

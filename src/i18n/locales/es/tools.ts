@@ -54,6 +54,10 @@ export default {
       label: 'Imágenes',
       hint: 'Las imágenes que ya están en el PDF: velas, descárgalas, sustitúyelas, quítalas o aligéralas',
     },
+    lighten: {
+      label: 'Aligerar',
+      hint: 'Aligerar: una copia más ligera, sin pérdida o con las imágenes recomprimidas',
+    },
     protect: {
       label: 'Proteger',
       hint: 'Proteger con contraseña: una copia que solo se abre con la contraseña',
@@ -78,6 +82,7 @@ export default {
       protect: 'Proteger con contraseña',
       properties: 'Propiedades del documento',
       images: 'Imágenes del documento',
+      lighten: 'Aligerar el archivo',
       history: 'Historial de cambios',
       outline: 'Índice del documento',
       watermark: 'Marca de agua',
@@ -492,21 +497,49 @@ export default {
     replaceEverywhere: 'Sustituir en todas las páginas',
     cannotReplace:
       'Esta imagen está escrita dentro de la página (o es una máscara): no se puede sustituir',
-    /** Recompressing the images, into a lighter copy. */
+    /** A lighter copy: the Alleggerisci tool does it. */
     compress: {
       title: 'Aligerar el archivo',
-      intro:
-        'Vuelve a comprimir las imágenes y las reduce a la resolución que necesitan donde se dibujan. Crea una copia: el original queda como estaba.',
-      level: 'Calidad',
-      levels: {
-        high: { label: 'Alta calidad', hint: 'Casi igual que el original (220 ppp)' },
-        balanced: { label: 'Equilibrada', hint: 'Buena en pantalla y al imprimir (150 ppp)' },
-        small: { label: 'Archivo pequeño', hint: 'Para enviarlo o leerlo en pantalla (100 ppp)' },
-      },
-      submit: 'Comprimir las imágenes',
+      hint: 'Para una copia más ligera, también con las imágenes recomprimidas, está la herramienta Aligerar.',
+      open: 'Abrir Aligerar',
     },
   },
 
+  lighten: {
+    intro:
+      'Crea una copia más ligera del documento tal como está ahora, cambios pendientes incluidos. El original queda como estaba.',
+    noDocument: 'Abre un documento para aligerarlo.',
+    how: 'Cómo',
+    levels: {
+      lossless: {
+        label: 'Sin pérdida',
+        hint: 'Quita miniaturas y datos privados, guarda una sola vez las fuentes e imágenes iguales, lo comprime todo: la calidad no cambia.',
+      },
+      high: { label: 'Imágenes en alta calidad', hint: 'Además recomprime las imágenes: casi iguales al original (220 ppp)' },
+      balanced: { label: 'Imágenes equilibradas', hint: 'Además recomprime las imágenes: buenas en pantalla y al imprimir (150 ppp)' },
+      small: { label: 'Archivo pequeño', hint: 'Además recomprime las imágenes: para enviarlo o leerlo en pantalla (100 ppp)' },
+    },
+    removeXmp: 'Quitar también los metadatos XMP',
+    removeXmpHint: 'Los necesitan los PDF/A: déjalos si el archivo debe seguir siendo PDF/A.',
+    signedNote: 'Si el archivo tiene firma digital, en la copia las firmas ya no serán válidas.',
+    submit: 'Crear la copia aligerada',
+    result: {
+      title: 'Resultado',
+      sizes: 'De {before} a {after} (−{percent} %)',
+      images: 'Imágenes: {size} menos',
+      structure: 'Estructura: {size} menos',
+      removed: '1 objeto inútil quitado | {n} objetos inútiles quitados',
+      deduplicated: '1 objeto duplicado unido | {n} objetos duplicados unidos',
+      recompressed: '1 flujo mejor comprimido | {n} flujos mejor comprimidos',
+      notLighter: 'El archivo no se aligera: sigue ocupando {size} y no se ha creado ninguna copia.',
+      fullFonts:
+        '1 fuente está incrustada entera ({size}): esta herramienta no la reduce. | {n} fuentes están incrustadas enteras ({size}): esta herramienta no las reduce.',
+      signed: 'El archivo tenía firma digital: en la copia las firmas ya no son válidas.',
+      restrictionsKept:
+        'La copia mantiene las restricciones del archivo: está cifrada como el original y, por eso, algo menos ligera.',
+      backToOriginal: 'Volver al original',
+    },
+  },
   outline: {
     intro:
       'Los marcadores del documento. Haz clic en una entrada para ir a su página; con Mayús seleccionas todas las páginas hasta ella, con ⌘/Ctrl la añades a la selección. Puedes añadir, renombrar, mover y quitar entradas: los cambios se aplican con los demás. El índice se mantiene al eliminar, reordenar, extraer, mover o unir páginas.',

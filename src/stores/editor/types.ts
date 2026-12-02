@@ -3,8 +3,10 @@ import type {
   AssetId,
   ComparedPair,
   DocumentId,
+  CompressionLevel,
   HistoryEntry,
   ImageAsset,
+  LightenResult,
   MetadataField,
   OutlineEntry,
   PageAnnotation,
@@ -55,6 +57,7 @@ export type ToolId =
   | 'crop'
   | 'redact'
   | 'compare'
+  | 'lighten'
 
 /** What an imposition tool makes: several pages per sheet, or a folded booklet. */
 export type Imposition =
@@ -281,6 +284,16 @@ export interface CompareState {
   diffs: Record<number, PageDiff | 'loading' | 'failed'>
   /** One of the two had edits not applied: they're left out of the comparison. */
   pending: boolean
+}
+
+/** What "Alleggerisci" did: from which document, into which copy (none when it wasn't lighter), how. */
+export interface LightenOutcome {
+  source: DocumentId
+  copy: DocumentId | null
+  /** The copy's name, as it was registered. */
+  name: string | null
+  options: { images: CompressionLevel | null; removeXmp: boolean }
+  result: LightenResult
 }
 
 /** How a click extends the selection: only this page, toggle it, or everything from the last clicked page to it. */

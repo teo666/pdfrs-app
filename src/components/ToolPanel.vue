@@ -9,6 +9,7 @@ import CropTool from './CropTool.vue'
 import ImageTool from './ImageTool.vue'
 import HistoryTool from './HistoryTool.vue'
 import ImagesTool from './ImagesTool.vue'
+import LightenTool from './LightenTool.vue'
 import MergeTool from './MergeTool.vue'
 import NupTool from './NupTool.vue'
 import OutlineTool from './OutlineTool.vue'
@@ -61,6 +62,7 @@ const title = computed(() => (store.activeTool ? t(`tools.panel.titles.${store.a
       <ProtectTool v-else-if="store.activeTool === 'protect'" />
       <PropertiesTool v-else-if="store.activeTool === 'properties'" />
       <ImagesTool v-else-if="store.activeTool === 'images'" />
+      <LightenTool v-else-if="store.activeTool === 'lighten'" />
       <HistoryTool v-else-if="store.activeTool === 'history'" />
       <OutlineTool v-else-if="store.activeTool === 'outline'" />
     </div>

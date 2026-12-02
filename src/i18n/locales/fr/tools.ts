@@ -58,6 +58,10 @@ export default {
       label: 'Images',
       hint: 'Les images déjà présentes dans le PDF : affichez-les, téléchargez-les, remplacez-les, retirez-les ou allégez-les',
     },
+    lighten: {
+      label: 'Alléger',
+      hint: 'Alléger : une copie plus légère, sans perte ou avec les images recompressées',
+    },
     protect: {
       label: 'Protéger',
       hint: 'Protéger par mot de passe : une copie qui ne s’ouvre qu’avec le mot de passe',
@@ -85,6 +89,7 @@ export default {
       protect: 'Protéger par mot de passe',
       properties: 'Propriétés du document',
       images: 'Images du document',
+      lighten: 'Alléger le fichier',
       history: 'Historique des modifications',
       outline: 'Table des matières',
       watermark: 'Filigrane',
@@ -506,21 +511,49 @@ export default {
     replaceEverywhere: 'Remplacer sur toutes les pages',
     cannotReplace:
       'Cette image est écrite dans la page (ou c’est un masque) : elle ne peut pas être remplacée',
-    /** Recompressing the images, into a lighter copy. */
+    /** A lighter copy: the Alleggerisci tool does it. */
     compress: {
       title: 'Alléger le fichier',
-      intro:
-        'Recompresse les images et les réduit à la résolution nécessaire là où elles sont dessinées. Crée une copie : l’original reste inchangé.',
-      level: 'Qualité',
-      levels: {
-        high: { label: 'Haute qualité', hint: 'Presque identique à l’original (220 dpi)' },
-        balanced: { label: 'Équilibrée', hint: 'Bonne à l’écran et à l’impression (150 dpi)' },
-        small: { label: 'Petit fichier', hint: 'Pour l’envoyer ou le lire à l’écran (100 dpi)' },
-      },
-      submit: 'Compresser les images',
+      hint: 'Pour une copie plus légère, avec aussi les images recompressées si vous voulez, il y a l’outil Alléger.',
+      open: 'Ouvrir Alléger',
     },
   },
 
+  lighten: {
+    intro:
+      'Crée une copie plus légère du document tel qu’il est maintenant, modifications en attente comprises. L’original reste inchangé.',
+    noDocument: 'Ouvrez un document pour l’alléger.',
+    how: 'Comment',
+    levels: {
+      lossless: {
+        label: 'Sans perte',
+        hint: 'Retire les miniatures et les données privées, garde une seule fois les polices et images identiques, compresse tout : la qualité ne change pas.',
+      },
+      high: { label: 'Images en haute qualité', hint: 'Recompresse aussi les images : presque identiques à l’original (220 dpi)' },
+      balanced: { label: 'Images équilibrées', hint: 'Recompresse aussi les images : bonnes à l’écran et à l’impression (150 dpi)' },
+      small: { label: 'Petit fichier', hint: 'Recompresse aussi les images : pour l’envoyer ou le lire à l’écran (100 dpi)' },
+    },
+    removeXmp: 'Retirer aussi les métadonnées XMP',
+    removeXmpHint: 'Les PDF/A en ont besoin : gardez-les si le fichier doit rester un PDF/A.',
+    signedNote: 'Si le fichier est signé numériquement, dans la copie les signatures ne seront plus valides.',
+    submit: 'Créer la copie allégée',
+    result: {
+      title: 'Résultat',
+      sizes: 'De {before} à {after} (−{percent} %)',
+      images: 'Images : {size} de moins',
+      structure: 'Structure : {size} de moins',
+      removed: '1 objet inutile retiré | {n} objets inutiles retirés',
+      deduplicated: '1 objet en double fusionné | {n} objets en double fusionnés',
+      recompressed: '1 flux mieux compressé | {n} flux mieux compressés',
+      notLighter: 'Le fichier ne s’allège pas : il reste à {size}, et aucune copie n’a été créée.',
+      fullFonts:
+        '1 police est incorporée entière ({size}) : cet outil ne la réduit pas. | {n} polices sont incorporées entières ({size}) : cet outil ne les réduit pas.',
+      signed: 'Le fichier était signé numériquement : dans la copie, les signatures ne sont plus valides.',
+      restrictionsKept:
+        'La copie garde les restrictions du fichier : elle est chiffrée comme l’original, et donc un peu moins légère.',
+      backToOriginal: 'Revenir à l’original',
+    },
+  },
   outline: {
     intro:
       'Les signets du document. Cliquez sur une entrée pour aller à sa page ; avec Maj vous sélectionnez toutes les pages jusqu’à elle, avec ⌘/Ctrl vous l’ajoutez à la sélection. Vous pouvez ajouter, renommer, déplacer et supprimer des entrées : les modifications s’appliquent avec les autres. La table des matières reste quand vous supprimez, réordonnez, extrayez, déplacez ou fusionnez des pages.',
