@@ -117,6 +117,10 @@ export function historyLabel(entry: { label: string; action?: HistoryAction }): 
       return t('history.pageLabels', { page, count }, count)
     case 'watermark':
       return t('history.watermark', { page, count }, count)
+    case 'crop':
+    case 'cropToContent':
+    case 'resetCrop':
+      return t(`history.${type}`, { page, count }, count)
     case 'blankPage':
       return t('history.blankPage', { position: num('position') })
     case 'replaceImage': {

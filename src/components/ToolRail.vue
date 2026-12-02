@@ -14,6 +14,7 @@ const tools: { id: ToolId; icon: IconName }[] = [
   { id: 'text', icon: 'type' },
   { id: 'watermark', icon: 'droplet' },
   { id: 'pageNumbers', icon: 'hash' },
+  { id: 'crop', icon: 'crop' },
   { id: 'merge', icon: 'merge-arrows' },
   { id: 'split', icon: 'scissors' },
   { id: 'nup', icon: 'layout-grid' },

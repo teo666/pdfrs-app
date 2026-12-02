@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const imageOptions: unknown[] = []
 /** The options of every merge. */
 const mergeOptions: unknown[] = []
+/** What every cropToContent was asked: the pages and the options. */
+const contentCrops: { pages: number[]; options: unknown }[] = []
 
 vi.mock('pdfrs-editor', () => {
   // The permissions of an encrypted file with no restrictions.
@@ -30,6 +32,8 @@ vi.mock('pdfrs-editor', () => {
     removedImages?: string[]
     /** Pages made from a photo → the page options they're on (same reason). */
     photos?: Record<number, { pageSize: string; margin?: number }>
+    /** Cropped pages → the part shown (same reason). */
+    crops?: Record<number, { x: number; y: number; width: number; height: number }>
   }
 
   type Snapshot = { bytes: Uint8Array; pages: Page[]; annotations: unknown; meta: Meta; rev: number }
@@ -395,6 +399,40 @@ vi.mock('pdfrs-editor', () => {
     async insertBlankPage(at?: number) {
       const [id] = await this.insertPages(new Uint8Array([1]), at)
       return id
+    }
+    async getPageBoxes() {
+      return new Map(
+        this.pageList.map((p) => [
+          p.id,
+          { mediaWidth: 595, mediaHeight: 842, crop: this.meta.crops?.[p.id] ?? null },
+        ]),
+      )
+    }
+    async cropPages(
+      pages: number[],
+      rect: { x: number; y: number; width: number; height: number },
+    ) {
+      this.save()
+      this.bytes = new Uint8Array([this.bytes[0] ?? 0, 77])
+      this.meta.crops = { ...this.meta.crops }
+      for (const page of pages) this.meta.crops[page] = rect
+    }
+    /** Pages 1 and 2 have margins to take away; the others are full. */
+    async cropToContent(pages: number[], options: unknown) {
+      contentCrops.push({ pages, options })
+      const withMargins = pages.filter((page) => page <= 2)
+      if (withMargins.length > 0) {
+        await this.cropPages(withMargins, { x: 0.1, y: 0.1, width: 0.8, height: 0.8 })
+      }
+      return withMargins.length
+    }
+    async resetCrop(pages: number[]) {
+      const cropped = pages.filter((page) => this.meta.crops?.[page])
+      if (cropped.length === 0) return
+      this.save()
+      this.bytes = new Uint8Array([this.bytes[0] ?? 0, 78])
+      this.meta.crops = { ...this.meta.crops }
+      for (const page of cropped) delete this.meta.crops[page]
     }
     /** The watermarks applied: their options, and the pages. */
     watermarks: { options: unknown; pages: number[] }[] = []
@@ -1782,5 +1820,58 @@ describe('saving', () => {
     await store.openFiles([{ file: await b.getFile(), handle: asHandle(b) }])
     expect(store.documents.map((d) => d.name)).toEqual(['a.pdf', 'b.pdf'])
     expect(store.active?.name).toBe('b.pdf')
+  })
+})
+
+describe('cropping', () => {
+  it('crops pages to a box drawn in the viewer, undoably, and knows which are cropped', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 4)])
+    const doc = store.active!
+    await store.loadPageBoxes(doc.id)
+    expect(Object.values(doc.pageBoxes!).every((box) => box.crop === null)).toBe(true)
+
+    // The crop box opens on the first selected page.
+    store.selectPage(3, 'only')
+    store.startCropping()
+    expect(store.viewerPageId).toBe(3)
+    expect(store.cropping).toBe(true)
+    store.closeViewer()
+    expect(store.cropping).toBe(false)
+
+    const rect = { x: 0.1, y: 0.2, width: 0.5, height: 0.6 }
+    await store.cropPages([1, 3], rect)
+    expect(store.notice?.message).toBe('Ritagliate 2 pagine')
+    await vi.waitFor(() => expect(doc.pageBoxes![1]?.crop).toEqual(rect))
+    expect(doc.pageBoxes![2]?.crop).toBeNull()
+    expect(doc.history[doc.history.length - 1]?.current).toBe(true)
+
+    store.undo()
+    await vi.waitFor(() => expect(doc.pageBoxes![1]?.crop).toBeNull())
+  })
+
+  it('takes the white margins away from the selection or every page shown', async () => {
+    const store = useEditorStore()
+    await store.openFiles([pdfFile('a.pdf', 4)])
+    const doc = store.active!
+    contentCrops.length = 0
+
+    store.toggleDelete(4)
+    await store.cropToContent({ paddingMm: 10, uniform: true })
+    expect(store.notice?.message).toBe('Ritagliate 2 pagine')
+    // Pages shown only; the margin in points.
+    expect(contentCrops[0]?.pages).toEqual([1, 2, 3])
+    expect(contentCrops[0]?.options).toEqual({ padding: expect.closeTo(28.35, 2), uniform: true })
+
+    store.selectPage(3, 'only')
+    await store.cropToContent({ paddingMm: 0, uniform: false })
+    expect(contentCrops[1]?.pages).toEqual([3])
+    expect(store.notice?.message).toBe('Nessun margine bianco da togliere')
+
+    // Back to whole pages: the selection's, or every page shown.
+    store.clearSelection()
+    await store.loadPageBoxes(doc.id)
+    await store.resetCrop()
+    expect(store.notice?.message).toBe('2 pagine di nuovo intere')
   })
 })

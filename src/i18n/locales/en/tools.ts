@@ -28,6 +28,7 @@ export default {
     },
     watermark: { label: 'Watermark', hint: 'Watermark: a text, like “DRAFT”, on every page or on the selected ones' },
     pageNumbers: { label: 'Numbers', hint: 'Page numbers, headers and footers' },
+    crop: { label: 'Crop', hint: 'Crop the pages: by hand, or by taking the white margins away' },
     merge: { label: 'Merge', hint: 'Merge several documents into one' },
     split: { label: 'Split', hint: 'Split the document into several parts' },
     nup: { label: 'N-up', hint: 'Several pages on each sheet, to print with less paper' },
@@ -67,6 +68,7 @@ export default {
       outline: 'Document outline',
       watermark: 'Watermark',
       pageNumbers: 'Page numbers',
+      crop: 'Crop the pages',
     },
     close: 'Close the panel',
     locked: '“{name}” is password protected: unlock it to use this tool.',
@@ -129,6 +131,22 @@ export default {
     skipFirst: 'Skip the first page (it counts, but has no number)',
     preview: 'Preview on the first page',
     submit: 'Apply',
+  },
+  crop: {
+    intro:
+      'Cropping shows only part of the page. It applies at once, and Undo takes it away; what’s outside stays in the file, and “Restore” shows the whole page again.',
+    noDocument: 'Open a document to crop its pages.',
+    manual: 'By hand',
+    manualHint: 'The page opens with a box: drag its sides and corners, then Apply (Enter).',
+    manualButton: 'Crop by hand',
+    margins: 'White margins',
+    marginsHint: 'Finds what’s on each page and cuts away the white around it, scans included.',
+    padding: 'Margin to keep (mm)',
+    uniform: 'Same box for every page',
+    uniformHint: 'The pages all stay one size: handy for books and booklets.',
+    removeMargins: 'Remove white margins',
+    cropped: '1 page cropped | {n} pages cropped',
+    reset: 'Restore whole pages',
   },
 
   watermark: {

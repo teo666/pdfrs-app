@@ -31,6 +31,7 @@ export default {
     },
     watermark: { label: 'Wasserzeichen', hint: 'Wasserzeichen: ein Text wie „ENTWURF“ auf allen oder den ausgewählten Seiten' },
     pageNumbers: { label: 'Nummern', hint: 'Seitenzahlen, Kopf- und Fußzeilen' },
+    crop: { label: 'Zuschneiden', hint: 'Seiten zuschneiden: von Hand oder durch Entfernen der weißen Ränder' },
     merge: { label: 'Verbinden', hint: 'Mehrere Dokumente zu einem verbinden' },
     split: { label: 'Aufteilen', hint: 'Das Dokument in mehrere Teile aufteilen' },
     nup: {
@@ -79,6 +80,7 @@ export default {
       outline: 'Inhaltsverzeichnis',
       watermark: 'Wasserzeichen',
       pageNumbers: 'Seitenzahlen',
+      crop: 'Seiten zuschneiden',
     },
     close: 'Bereich schließen',
     locked: '„{name}“ ist passwortgeschützt: entsperre es, um dieses Werkzeug zu verwenden.',
@@ -142,6 +144,22 @@ export default {
     skipFirst: 'Erste Seite auslassen (sie zählt, bleibt aber ohne Zahl)',
     preview: 'Vorschau auf der ersten Seite',
     submit: 'Anwenden',
+  },
+  crop: {
+    intro:
+      'Zuschneiden zeigt nur einen Teil der Seite. Es wird sofort angewendet, Rückgängig nimmt es zurück; was außerhalb liegt, bleibt in der Datei, und „Wiederherstellen“ zeigt wieder die ganze Seite.',
+    noDocument: 'Öffne ein Dokument, um seine Seiten zuzuschneiden.',
+    manual: 'Von Hand',
+    manualHint: 'Die Seite öffnet sich mit einem Rahmen: Ziehe Seiten und Ecken, dann Anwenden (Eingabe).',
+    manualButton: 'Von Hand zuschneiden',
+    margins: 'Weiße Ränder',
+    marginsHint: 'Findet den Inhalt jeder Seite und schneidet das Weiß darum weg, auch bei Scans.',
+    padding: 'Verbleibender Rand (mm)',
+    uniform: 'Gleicher Rahmen für alle Seiten',
+    uniformHint: 'Alle Seiten behalten dieselbe Größe: praktisch für Bücher und Broschüren.',
+    removeMargins: 'Weiße Ränder entfernen',
+    cropped: '1 Seite zugeschnitten | {n} Seiten zugeschnitten',
+    reset: 'Ganze Seiten wiederherstellen',
   },
 
   watermark: {

@@ -24,6 +24,7 @@ export default {
     },
     watermark: { label: 'Filigrana', hint: 'Filigrana: un testo, come «BOZZA», su tutte le pagine o su quelle selezionate' },
     pageNumbers: { label: 'Numeri', hint: 'Numeri di pagina, intestazioni e piè di pagina' },
+    crop: { label: 'Ritaglia', hint: 'Ritaglia le pagine: a mano, o togliendo i margini bianchi' },
     merge: { label: 'Unisci', hint: 'Unisci più documenti in uno' },
     split: { label: 'Dividi', hint: 'Dividi il documento in più parti' },
     nup: { label: 'N per foglio', hint: 'Più pagine su ogni foglio, per stampare con meno carta' },
@@ -60,6 +61,7 @@ export default {
       outline: 'Indice del documento',
       watermark: 'Filigrana',
       pageNumbers: 'Numeri di pagina',
+      crop: 'Ritaglia le pagine',
     },
     close: 'Chiudi il pannello',
     locked: '«{name}» è protetto da password: sbloccalo per usare questo strumento.',
@@ -123,6 +125,22 @@ export default {
     skipFirst: 'Salta la prima pagina (conta, ma resta senza numero)',
     preview: 'Anteprima sulla prima pagina',
     submit: 'Applica',
+  },
+  crop: {
+    intro:
+      'Il ritaglio lascia vedere solo una parte della pagina. Si applica subito, e Annulla lo toglie; quello che è fuori resta nel file, e «Ripristina» mostra di nuovo la pagina intera.',
+    noDocument: 'Apri un documento per ritagliarne le pagine.',
+    manual: 'A mano',
+    manualHint: 'Si apre la pagina con un riquadro: trascina lati e angoli, poi Applica (Invio).',
+    manualButton: 'Ritaglia a mano',
+    margins: 'Margini bianchi',
+    marginsHint: 'Trova il contenuto di ogni pagina e taglia il bianco attorno, anche sulle scansioni.',
+    padding: 'Margine da lasciare (mm)',
+    uniform: 'Stesso riquadro per tutte le pagine',
+    uniformHint: 'Le pagine restano tutte della stessa misura: utile per libri e libretti.',
+    removeMargins: 'Togli i margini bianchi',
+    cropped: '1 pagina ritagliata | {n} pagine ritagliate',
+    reset: 'Ripristina le pagine intere',
   },
 
   watermark: {

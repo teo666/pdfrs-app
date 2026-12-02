@@ -16,12 +16,28 @@ export function createViewer(ctx: EditorContext) {
   /** "actual" is 100% (one PDF point per CSS pixel); "fit" scales the page to the window. Kept across openings. */
   const viewerZoom = ref<ViewerZoom>('actual')
 
+  /** The viewer shows the crop box over the page, to drag its sides. */
+  const cropping = ref(false)
+
   function openViewer(page: PageId) {
     if (active.value?.pages.some((p) => p.id === page)) viewerPageId.value = page
   }
 
   function closeViewer() {
     viewerPageId.value = null
+    cropping.value = false
+  }
+
+  /** Opens the viewer with the crop box: on the first selected page, or the first page shown. */
+  function startCropping() {
+    const state = active.value
+    if (!state) return
+    const page =
+      state.pages.find((p) => state.selection.has(p.id)) ??
+      state.pages.find((p) => !p.markedForDeletion)
+    if (!page) return
+    cropping.value = true
+    openViewer(page.id)
   }
 
   /** Moves the viewer by `delta` pages in the current display order; stays put at either end. */
@@ -52,5 +68,13 @@ export function createViewer(ctx: EditorContext) {
     return { bitmap, width, height }
   }
 
-  return { viewerZoom, openViewer, closeViewer, stepViewer, renderPageImage }
+  return {
+    viewerZoom,
+    cropping,
+    openViewer,
+    closeViewer,
+    startCropping,
+    stepViewer,
+    renderPageImage,
+  }
 }

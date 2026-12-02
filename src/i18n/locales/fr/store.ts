@@ -36,6 +36,9 @@ export default {
     /** `before`/`after`: the file's size, formatted. */
     compressed: '« {name} » créé : de {before} à {after} (−{percent} %)',
     nothingToCompress: 'Aucune image ne s’allège à ce niveau : le fichier reste tel quel',
+    cropped: '1 page rognée | {n} pages rognées',
+    nothingToCrop: 'Aucune marge blanche à retirer',
+    uncropped: '1 page de nouveau entière | {n} pages de nouveau entières',
     saved: 'Enregistré dans « {name} »',
   },
   /** The buttons on the notices. */

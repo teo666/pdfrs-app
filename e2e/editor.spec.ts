@@ -1926,3 +1926,77 @@ test('language: the switcher changes every text, and the choice is kept', async 
   }
   await page.getByRole('combobox').first().selectOption('it')
 })
+
+test('crop: a box dragged in the viewer, white margins taken away, whole pages back, undone', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await openFiles(page, 'four_pages.pdf')
+  await expectAllThumbnails(page, 4)
+  /** A card's thumbnail, width over height. */
+  const ratio = (index: number) =>
+    cards(page)
+      .nth(index)
+      .locator('img')
+      .first()
+      .evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth / img.naturalHeight : 0))
+  const whole = await ratio(0)
+
+  // By hand: the crop box on the first page, its right side dragged to the middle.
+  await page.getByRole('navigation', { name: 'Strumenti' }).getByRole('button', { name: 'Ritaglia' }).click()
+  const panel = page.getByRole('complementary', { name: 'Ritaglia le pagine' })
+  await panel.getByRole('button', { name: 'Ritaglia a mano' }).click()
+  const viewer = page.getByRole('dialog', { name: 'Anteprima pagina' })
+  await expect(viewer.getByText('Pagina 1 di 4')).toBeVisible()
+  await page.keyboard.press('0') // fit: the whole page on screen
+  const frame = viewer.locator('[data-crop-box]')
+  await expect(frame).toBeVisible()
+  const bar = viewer.getByRole('group', { name: 'Ritaglio' })
+  await expect(bar.getByRole('button', { name: 'Applica' })).toBeDisabled()
+  const before = (await frame.boundingBox())!
+  const handle = (await viewer.getByRole('slider', { name: 'Lato destro' }).boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + handle.width / 2 - before.width / 2, handle.y + handle.height / 2, {
+    steps: 5,
+  })
+  await page.mouse.up()
+  await expect.poll(async () => (await frame.boundingBox())!.width).toBeCloseTo(before.width / 2, 0)
+  // The arrows move the box (and don't turn the page).
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(async () => (await frame.boundingBox())!.x).toBeCloseTo(before.x + 10, 0)
+  await expect(viewer.getByText('Pagina 1 di 4')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(frame).toBeHidden()
+  await expect(page.getByRole('status')).toContainText('Ritagliata 1 pagina')
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+  await expect.poll(() => ratio(0)).toBeCloseTo(whole / 2, 1)
+  expect(await ratio(1)).toBeCloseTo(whole, 2)
+  await expect(panel.getByText('1 pagina ritagliata')).toBeVisible()
+  expect(Buffer.from(await downloadedPdf(page)).toString('latin1')).toContain('/CropBox')
+
+  // Esc closes the box without cropping anything.
+  await panel.getByRole('button', { name: 'Ritaglia a mano' }).click()
+  await expect(frame).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(frame).toBeHidden()
+  await expect(viewer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+
+  // The white margins, on every page: each one comes out narrower than the page.
+  await panel.getByRole('button', { name: 'Togli i margini bianchi' }).click()
+  await expect(page.getByRole('status')).toContainText(/Ritagliat[ae] \d+ pagin[ae]/)
+  await expectAllThumbnails(page, 4)
+  await expect.poll(() => ratio(1)).not.toBeCloseTo(whole, 2)
+
+  // Whole pages again, then Annulla brings the crops back.
+  await panel.getByRole('button', { name: 'Ripristina le pagine intere' }).click()
+  await expectAllThumbnails(page, 4)
+  await expect.poll(() => ratio(0)).toBeCloseTo(whole, 2)
+  await expect.poll(() => ratio(1)).toBeCloseTo(whole, 2)
+  await expect(panel.getByText(/pagin[ae] ritagliat[ae]/)).toBeHidden()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => ratio(1)).not.toBeCloseTo(whole, 2)
+})

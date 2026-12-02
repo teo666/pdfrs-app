@@ -35,6 +35,9 @@ export default {
     /** `before`/`after`: the file's size, formatted. */
     compressed: 'Created “{name}”: from {before} to {after} (−{percent}%)',
     nothingToCompress: 'No image gets lighter at this level: the file stays as it is',
+    cropped: 'Cropped 1 page | Cropped {n} pages',
+    nothingToCrop: 'No white margins to remove',
+    uncropped: '1 page whole again | {n} pages whole again',
     saved: 'Saved to “{name}”',
   },
   /** The buttons on the notices. */

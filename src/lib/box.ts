@@ -164,3 +164,54 @@ export function knobPlacement(box: { y: number; height: number }): KnobPlacement
 export function knobAngleOffset(at: KnobPlacement): number {
   return at === 'below' ? -90 : 90
 }
+
+/** A crop box's handle: a side (n, s, e, w) or a corner. */
+export type CropHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
+/** A box with no turn, in fractions of the page: what a crop is. */
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * The crop box after dragging `handle` by `along` (page pixels): the
+ * handle's sides follow the pointer, the opposite ones stay, and the box
+ * stays inside the page. The sizes come from `resizeBox` - its right and
+ * bottom handles, mirrored for the left and top ones - so a crop can't get
+ * smaller than a placed image can.
+ */
+export function resizeCrop(
+  box: Rect,
+  handle: CropHandle,
+  along: { x: number; y: number },
+  page: { width: number; height: number },
+): Rect {
+  const next = { ...box }
+  const flat = { ...box, rotation: 0 }
+  const west = handle.includes('w')
+  const north = handle.startsWith('n')
+  if (west || handle.includes('e')) {
+    const sized = resizeBox(flat, 'stretch-x', { x: west ? -along.x : along.x, y: 0 }, page)
+    // Never past the page's edge on the moving side.
+    next.width = Math.min(sized.width, west ? box.x + box.width : 1 - box.x)
+    next.x = west ? box.x + box.width - next.width : box.x
+  }
+  if (north || handle.startsWith('s')) {
+    const sized = resizeBox(flat, 'stretch-y', { x: 0, y: north ? -along.y : along.y }, page)
+    next.height = Math.min(sized.height, north ? box.y + box.height : 1 - box.y)
+    next.y = north ? box.y + box.height - next.height : box.y
+  }
+  return next
+}
+
+/** The box moved by `delta` (fractions of the page), kept inside the page. */
+export function moveRect(box: Rect, delta: { x: number; y: number }): Rect {
+  return {
+    ...box,
+    x: Math.min(Math.max(box.x + delta.x, 0), 1 - box.width),
+    y: Math.min(Math.max(box.y + delta.y, 0), 1 - box.height),
+  }
+}

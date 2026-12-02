@@ -71,6 +71,8 @@ export const useEditorStore = defineStore('editor', () => {
     refreshPermissions,
     refreshImages,
     refreshMetadata,
+    refreshPageBoxes,
+    loadPageBoxes,
     loadOutline,
     editOutline,
     setOutlineOpen,
@@ -106,6 +108,9 @@ export const useEditorStore = defineStore('editor', () => {
     addImageWatermark,
     addPageLabels,
     insertFiles,
+    cropPages,
+    cropToContent,
+    resetCrop,
     selectedPages,
     selectPage,
     selectAll,
@@ -129,7 +134,8 @@ export const useEditorStore = defineStore('editor', () => {
     compressImages,
     unlock,
   } = createDerived(ctx)
-  const { viewerZoom, openViewer, closeViewer, stepViewer, renderPageImage } = createViewer(ctx)
+  const { viewerZoom, cropping, openViewer, closeViewer, startCropping, stepViewer, renderPageImage } =
+    createViewer(ctx)
   const { hasUnsavedDocuments, download, save, saveAs } = createSaving(ctx)
 
   // Bound now that every function exists: sync() calls these in other areas.
@@ -142,6 +148,7 @@ export const useEditorStore = defineStore('editor', () => {
     refreshImages,
     refreshOutline,
     refreshPermissions,
+    refreshPageBoxes,
     openViewer,
     selectedPages,
     clearSelection,
@@ -194,6 +201,10 @@ export const useEditorStore = defineStore('editor', () => {
     mergePicked,
     insertFiles,
     insertBlankPage,
+    cropPages,
+    cropToContent,
+    resetCrop,
+    loadPageBoxes,
     addWatermark,
     addPageLabels,
     addImageWatermark,
@@ -243,8 +254,10 @@ export const useEditorStore = defineStore('editor', () => {
     renderProgress,
     viewerPageId,
     viewerZoom,
+    cropping,
     openViewer,
     closeViewer,
+    startCropping,
     stepViewer,
     renderPageImage,
     dismissError,
